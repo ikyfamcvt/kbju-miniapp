@@ -145,31 +145,36 @@
       <form class="panel" id="product-form" novalidate>
         <div class="field">
           <label class="field-label" for="pf-name">Название</label>
-          <input class="field-input" type="text" id="pf-name" name="name" maxlength="60" autocomplete="off" enterkeyhint="next">
+          <input class="field-input" type="text" id="pf-name" name="name" maxlength="60" autocomplete="off" enterkeyhint="next" aria-describedby="pf-name-error">
+          <p class="field-error" id="pf-name-error" hidden></p>
         </div>
 
         <p class="field-label">На 100 г продукта</p>
         <div class="field-grid">
           <div class="field">
             <label class="field-label" for="pf-k">Калории, ккал</label>
-            <input class="field-input" type="text" inputmode="decimal" id="pf-k" name="k" autocomplete="off">
+            <input class="field-input" type="text" inputmode="decimal" id="pf-k" name="k" autocomplete="off" aria-describedby="pf-k-error">
+          <p class="field-error" id="pf-k-error" hidden></p>
           </div>
           <div class="field">
             <label class="field-label" for="pf-p">Белки, г</label>
-            <input class="field-input" type="text" inputmode="decimal" id="pf-p" name="p" autocomplete="off">
+            <input class="field-input" type="text" inputmode="decimal" id="pf-p" name="p" autocomplete="off" aria-describedby="pf-p-error">
+          <p class="field-error" id="pf-p-error" hidden></p>
           </div>
           <div class="field">
             <label class="field-label" for="pf-f">Жиры, г</label>
-            <input class="field-input" type="text" inputmode="decimal" id="pf-f" name="f" autocomplete="off">
+            <input class="field-input" type="text" inputmode="decimal" id="pf-f" name="f" autocomplete="off" aria-describedby="pf-f-error">
+          <p class="field-error" id="pf-f-error" hidden></p>
           </div>
           <div class="field">
             <label class="field-label" for="pf-c">Углеводы, г</label>
-            <input class="field-input" type="text" inputmode="decimal" id="pf-c" name="c" autocomplete="off">
+            <input class="field-input" type="text" inputmode="decimal" id="pf-c" name="c" autocomplete="off" aria-describedby="pf-c-error">
+          <p class="field-error" id="pf-c-error" hidden></p>
           </div>
         </div>
 
-        <p class="muted small-text">Значения обычно есть на упаковке.</p>
-        <p class="error-text" id="product-error" role="alert" hidden></p>
+        <p class="error-text" id="pf-sum-error" role="alert" hidden></p>
+        <p class="muted small-text">Значения обычно есть на упаковке. Если чего-то нет, например жиров, впиши 0.</p>
 
         <button type="button" class="outline-btn" id="delete-product" hidden>Удалить продукт</button>
       </form>

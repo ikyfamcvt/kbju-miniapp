@@ -114,20 +114,35 @@ portionForm.addEventListener('submit', async (event) => {
 
 // ================= Экран «Новый продукт» / «Изменить продукт» =================
 const productForm = $('product-form');
-const productError = $('product-error');
 const deleteButton = $('delete-product');
-const inputs = {
-  name: $('pf-name'),
-  k: $('pf-k'),
-  p: $('pf-p'),
-  f: $('pf-f'),
-  c: $('pf-c'),
-};
+const sumError = $('pf-sum-error');
+const FIELDS = ['name', 'k', 'p', 'f', 'c'];
+const MACRO_FIELDS = ['p', 'f', 'c'];
+const inputs = Object.fromEntries(FIELDS.map((key) => [key, $(`pf-${key}`)]));
+const errorLines = Object.fromEntries(FIELDS.map((key) => [key, $(`pf-${key}-error`)]));
 let editing = null; // продукт, который правим, или null для нового
 
+// Ошибка под одним полем (text = null — убрать ошибку)
+function setFieldError(key, text) {
+  errorLines[key].textContent = text ?? '';
+  errorLines[key].hidden = !text;
+  if (text) inputs[key].setAttribute('aria-invalid', 'true');
+  else inputs[key].removeAttribute('aria-invalid');
+}
+
+// Ошибка суммы БЖУ: подсвечиваем все три поля
+function setSumError(text) {
+  sumError.textContent = text ?? '';
+  sumError.hidden = !text;
+  for (const key of MACRO_FIELDS) {
+    if (text) inputs[key].setAttribute('aria-invalid', 'true');
+    else if (errorLines[key].hidden) inputs[key].removeAttribute('aria-invalid');
+  }
+}
+
 function clearProductErrors() {
-  productError.hidden = true;
-  for (const input of Object.values(inputs)) input.removeAttribute('aria-invalid');
+  for (const key of FIELDS) setFieldError(key, null);
+  setSumError(null);
 }
 
 function openProductForm(product = null, prefillName = '') {
@@ -142,22 +157,23 @@ function openProductForm(product = null, prefillName = '') {
   openScreen('screen-product');
 }
 
-productForm.addEventListener('input', clearProductErrors);
+// Когда правишь поле, убираем ошибку только у него (и ошибку суммы, если это БЖУ)
+for (const key of FIELDS) {
+  inputs[key].addEventListener('input', () => {
+    setFieldError(key, null);
+    if (MACRO_FIELDS.includes(key)) setSumError(null);
+  });
+}
 
 productForm.addEventListener('submit', async (event) => {
   event.preventDefault();
-  const check = validateProduct({
-    name: inputs.name.value,
-    k: inputs.k.value,
-    p: inputs.p.value,
-    f: inputs.f.value,
-    c: inputs.c.value,
-  });
+  const check = validateProduct(Object.fromEntries(FIELDS.map((key) => [key, inputs[key].value])));
   if (!check.ok) {
-    productError.textContent = check.error;
-    productError.hidden = false;
-    inputs[check.field].setAttribute('aria-invalid', 'true');
-    inputs[check.field].focus();
+    for (const key of FIELDS) setFieldError(key, check.errors[key]);
+    setSumError(check.errors.sum);
+    // Курсор — в первое неверное поле
+    const first = FIELDS.find((key) => check.errors[key]) ?? (check.errors.sum ? 'p' : null);
+    if (first) inputs[first].focus();
     return;
   }
 

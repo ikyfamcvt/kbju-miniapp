@@ -265,6 +265,7 @@ button:disabled { cursor: default; }
 }
 
 .error-text { color: var(--danger); font-size: 14px; }
+.field-error { color: var(--danger); font-size: 13px; }
 
 .visually-hidden {
   position: absolute;

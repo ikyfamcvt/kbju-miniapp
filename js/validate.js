@@ -16,33 +16,42 @@ export function parseNumber(text) {
   return Number(clean);
 }
 
-const FIELD_NAMES = { k: 'Калории', p: 'Белки', f: 'Жиры', c: 'Углеводы' };
-
 // Проверка продукта. На входе — строки из полей формы.
-// Ответ: { ok: true, value } или { ok: false, field, error }
+// Проверяем ВСЕ поля сразу, чтобы показать ошибку под каждым неверным полем.
+// Ответ: { ok: true, value } или { ok: false, errors }
+//   errors — { name?, k?, p?, f?, c?, sum? }: текст ошибки для каждого поля,
+//   sum — ошибка суммы белков, жиров и углеводов (касается всех трёх полей).
 export function validateProduct(input) {
-  const name = String(input.name ?? '').trim().replace(/\s+/g, ' ');
-  if (name === '') return { ok: false, field: 'name', error: 'Введи название' };
-  if (name.length > RULES.maxNameLength) {
-    return { ok: false, field: 'name', error: `Название не длиннее ${RULES.maxNameLength} символов` };
-  }
+  const errors = {};
+  const value = {};
 
-  const value = { n: name };
+  const name = String(input.name ?? '').trim().replace(/\s+/g, ' ');
+  if (name === '') errors.name = 'Введи название';
+  else if (name.length > RULES.maxNameLength) errors.name = `Не длиннее ${RULES.maxNameLength} символов`;
+  value.n = name;
+
   for (const key of ['k', 'p', 'f', 'c']) {
     const number = parseNumber(input[key]);
     if (Number.isNaN(number)) {
-      return { ok: false, field: key, error: `${FIELD_NAMES[key]}: введи число, 0 или больше` };
+      errors[key] = 'Введи число, 0 или больше';
+    } else if (key === 'k' && number > RULES.maxKcal) {
+      errors[key] = `Не больше ${RULES.maxKcal} ккал`;
+    } else if (key !== 'k' && number > RULES.maxMacroSum) {
+      errors[key] = `Не больше ${RULES.maxMacroSum} г`;
     }
     value[key] = number;
   }
 
-  if (value.k > RULES.maxKcal) {
-    return { ok: false, field: 'k', error: `Не больше ${RULES.maxKcal} ккал на 100 г` };
+  // Сумму проверяем, только если сами три числа в порядке
+  if (!errors.p && !errors.f && !errors.c) {
+    const sum = value.p + value.f + value.c;
+    if (sum > RULES.maxMacroSum) {
+      errors.sum = `Белки, жиры и углеводы вместе: ${String(Math.round(sum * 10) / 10).replace('.', ',')} г. ` +
+        `В 100 г продукта их может быть не больше ${RULES.maxMacroSum} г.`;
+    }
   }
-  if (value.p + value.f + value.c > RULES.maxMacroSum) {
-    return { ok: false, field: 'p', error: 'Белки, жиры и углеводы вместе — не больше 100 г на 100 г продукта' };
-  }
-  return { ok: true, value };
+
+  return Object.keys(errors).length === 0 ? { ok: true, value } : { ok: false, errors };
 }
 
 // Проверка граммов порции
