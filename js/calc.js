@@ -58,13 +58,11 @@ export const ACTIVITY_LEVELS = [
 // СВЕРИТЬ: граммов белка на 1 кг веса (в макетах пример 1,4: 72 кг ≈ 100 г)
 export const PROTEIN_PER_KG = 1.4;
 
-// Округление результатов. Калории — до 50 (по SPEC).
-// Белок до 5 г — наш выбор, чтобы совпасть с макетом (72 × 1,4 = 100,8 ≈ 100).
+// Округление калорий — до 50 (по SPEC).
 export const KCAL_ROUND_TO = 50;
-export const PROTEIN_ROUND_TO = 5;
 
-// Предложение из SPEC (на обсуждение): расчёт только для возраста 18–100
-export const CALC_AGE = { min: 18, max: 100 };
+// Решение автора: расчёт для возраста 12–100
+export const CALC_AGE = { min: 12, max: 100 };
 
 const roundTo = (x, step) => Math.round(x / step) * step;
 
@@ -86,7 +84,11 @@ export function kcalNorm({ sex, age, height, weight, activity }) {
   return roundTo(bmr({ sex, age, height, weight }) * level.factor, KCAL_ROUND_TO);
 }
 
-// Ориентировочная норма белка по весу, г в день
+// Ориентировочная норма белка по весу, г в день.
+// Решение автора: не округляем вверх — просто отбрасываем дробную часть
+// (72 кг × 1,4 = 100,8 → 100 г; 80 кг × 1,4 = 112 г).
 export function proteinNorm(weight) {
-  return roundTo(weight * PROTEIN_PER_KG, PROTEIN_ROUND_TO);
+  // Сначала убираем «хвосты» компьютерной арифметики: 75 × 1,4 даёт 104,99999…, а не 105
+  const exact = Math.round(weight * PROTEIN_PER_KG * 1000) / 1000;
+  return Math.floor(exact);
 }

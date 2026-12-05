@@ -47,11 +47,16 @@
       kcalNorm({ sex: 'female', age: 28, height: 168, weight: 72, activity: 'light' }), 2000);
     check('Мужчина 30/180/80, сидячая: 1780 × 1,2 = 2136 → 2150',
       kcalNorm({ sex: 'male', age: 30, height: 180, weight: 80, activity: 'sedentary' }), 2150);
-    check('Возраст 17 — расчёт не делаем',
-      kcalNorm({ sex: 'female', age: 17, height: 165, weight: 55, activity: 'light' }), null);
+    check('Возраст 11 — расчёт не делаем',
+      kcalNorm({ sex: 'female', age: 11, height: 150, weight: 40, activity: 'light' }), null);
+    check('Возраст 12 — уже считаем (BMR 1282,5 × 1,375 = 1763,4 → 1750)',
+      kcalNorm({ sex: 'male', age: 12, height: 150, weight: 40, activity: 'light' }), 1750);
 
-    // --- Белок ---
-    check('Белок из макета: 72 кг ≈ 100 г', proteinNorm(72), 100);
+    // --- Белок: дробную часть отбрасываем ---
+    check('Белок из макета: 72 кг × 1,4 = 100,8 → 100 г', proteinNorm(72), 100);
+    check('Белок: 80 кг × 1,4 = 112 г', proteinNorm(80), 112);
+    check('Белок: 75 кг × 1,4 = 105 г (не 104 из-за ошибки округления)', proteinNorm(75), 105);
+    check('Белок: 61 кг × 1,4 = 85,4 → 85 г', proteinNorm(61), 85);
 
     // --- Проверки ввода ---
     check('Число с запятой «2,5»', parseNumber('2,5'), 2.5);

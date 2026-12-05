@@ -149,34 +149,36 @@ function updateStep2() {
   if (weight !== null) $('p-result-value').textContent = `≈ ${formatInt(proteinNorm(weight))} г в день`;
 }
 
+// Решение автора: «Готово» на шаге 2 работает и как пропуск.
+// Цель, у которой поле осталось пустым, просто выключается — без ошибки.
+// Ошибку показываем, только если введено что-то неправильное (например, 5000 г).
 async function submitStep2() {
   const errors = {};
   const goals = { ...draft };
+  const isEmpty = (id) => $(id).value.trim() === '';
+  const offGoal = { on: false, value: null };
 
+  goals.p = offGoal;
   if ($('p-on').checked) {
     if (proteinEdited) {
-      const check = validateGoal($('p-value').value, 'grams');
-      if (check.ok) goals.p = { on: true, value: check.value, calc: false };
-      else errors['p-value'] = check.error;
+      if (!isEmpty('p-value')) {
+        const check = validateGoal($('p-value').value, 'grams');
+        if (check.ok) goals.p = { on: true, value: check.value, calc: false };
+        else errors['p-value'] = check.error;
+      }
     } else {
       const weight = currentWeight();
       if (weight !== null) goals.p = { on: true, value: proteinNorm(weight), calc: true };
-      else {
-        const check = validateRange($('p-weight').value, BODY_LIMITS.weight);
-        errors['p-weight'] = $('p-weight').value.trim() === '' ? 'Введи вес или норму сам' : check.error;
-      }
+      else if (!isEmpty('p-weight')) errors['p-weight'] = validateRange($('p-weight').value, BODY_LIMITS.weight).error;
     }
-  } else {
-    goals.p = { on: false, value: null };
   }
 
   for (const key of ['f', 'c']) {
-    if ($(`${key}-on`).checked) {
+    goals[key] = offGoal;
+    if ($(`${key}-on`).checked && !isEmpty(`${key}-value`)) {
       const check = validateGoal($(`${key}-value`).value, 'grams');
       if (check.ok) goals[key] = { on: true, value: check.value };
       else errors[`${key}-value`] = check.error;
-    } else {
-      goals[key] = { on: false, value: null };
     }
   }
 
