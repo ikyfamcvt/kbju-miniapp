@@ -21,6 +21,9 @@
       <button type="button" class="icon-btn" id="next-day" aria-label="Следующий день">
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
+      <button type="button" class="icon-btn" id="open-settings" aria-label="Настройки">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+      </button>
     </header>
 
     <main class="content">
@@ -92,7 +95,7 @@
       <button type="button" class="icon-btn back-btn" aria-label="Назад">
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
-      <h1 class="screen-title">Добавить еду</h1>
+      <h1 class="screen-title" id="add-title">Добавить еду</h1>
     </header>
 
     <main class="content">
@@ -203,13 +206,21 @@
   </div>
 
   <!-- ================= Первый вход, шаг 1: данные о себе (для расчёта) ================= -->
+  <!-- Этот же экран открывается из настроек как «Пересчитать норму» (data-mode="settings") -->
   <div class="screen" id="screen-onb1" hidden>
+    <header class="screen-head" data-mode="settings">
+      <button type="button" class="icon-btn back-btn" aria-label="Назад">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <h1 class="screen-title">Пересчитать норму</h1>
+    </header>
     <main class="content">
       <form class="onb" id="onb1-form" novalidate>
-        <div class="steps" aria-hidden="true"><span class="done"></span><span></span></div>
-        <p class="muted small-text">Шаг 1 из 2</p>
-        <h1 class="onb-title">Расскажи о себе</h1>
-        <p class="muted body-text">Это необязательно. По этим данным мы подскажем ориентир для калорий и белка. Всё можно изменить позже.</p>
+        <div class="steps" aria-hidden="true" data-mode="onb"><span class="done"></span><span></span></div>
+        <p class="muted small-text" data-mode="onb">Шаг 1 из 2</p>
+        <h1 class="onb-title" data-mode="onb">Расскажи о себе</h1>
+        <p class="muted body-text" data-mode="onb">Это необязательно. По этим данным мы подскажем ориентир для калорий и белка. Всё можно изменить позже.</p>
+        <p class="muted body-text" data-mode="settings">По этим данным посчитаем ориентир для калорий и белка. Потом нажми «Сохранить» в настройках.</p>
 
         <section class="card stack">
           <fieldset class="fieldset">
@@ -250,19 +261,27 @@
           <p class="muted note">Эти данные нужны только для расчёта, мы их не сохраняем.</p>
         </section>
 
-        <button type="submit" class="main-btn main-btn-wide">Дальше</button>
-        <button type="button" class="text-btn" id="onb-skip">Пропустить</button>
+        <button type="submit" class="main-btn main-btn-wide" data-mode="onb">Дальше</button>
+        <button type="submit" class="main-btn main-btn-wide" data-mode="settings">Пересчитать</button>
+        <button type="button" class="text-btn" id="onb-skip" data-mode="onb">Пропустить</button>
       </form>
     </main>
   </div>
 
   <!-- ================= Первый вход, шаг 2: какие шкалы включить ================= -->
+  <!-- Этот же экран — «Настройки» (data-mode="settings"): шкалы и нормы, пересчёт, продукты -->
   <div class="screen" id="screen-onb2" hidden>
+    <header class="screen-head" data-mode="settings">
+      <button type="button" class="icon-btn back-btn" aria-label="Назад">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <h1 class="screen-title">Настройки</h1>
+    </header>
     <main class="content">
       <form class="onb" id="onb2-form" novalidate>
-        <div class="steps" aria-hidden="true"><span class="done"></span><span class="done"></span></div>
-        <p class="muted small-text">Шаг 2 из 2</p>
-        <h1 class="onb-title">Какие шкалы включить?</h1>
+        <div class="steps" aria-hidden="true" data-mode="onb"><span class="done"></span><span class="done"></span></div>
+        <p class="muted small-text" data-mode="onb">Шаг 2 из 2</p>
+        <h1 class="onb-title" data-mode="onb">Какие шкалы включить?</h1>
         <p class="muted body-text">Съеденное мы считаем в любом случае, а нормы нужны только для шкал. Если шкала не нужна, просто выключи её.</p>
 
         <!-- Вода -->
@@ -377,8 +396,21 @@
           </div>
         </section>
 
-        <button type="submit" class="main-btn main-btn-wide">Готово</button>
-        <button type="button" class="text-btn back-btn">Назад</button>
+        <section class="card stack" data-mode="settings">
+          <h2 class="card-title">Расчёт нормы</h2>
+          <p class="muted body-text">Заново посчитаем калории и белок по полу, возрасту, росту, весу и активности.</p>
+          <button type="button" class="outline-btn" id="recalc">Пересчитать норму</button>
+        </section>
+
+        <section class="card stack" data-mode="settings">
+          <h2 class="card-title">Продукты</h2>
+          <p class="muted body-text">Изменить или удалить свои продукты. Записи в дневнике от этого не меняются.</p>
+          <button type="button" class="outline-btn" id="open-products">Мои продукты</button>
+        </section>
+
+        <button type="submit" class="main-btn main-btn-wide" data-mode="onb">Готово</button>
+        <button type="submit" class="main-btn main-btn-wide" data-mode="settings">Сохранить</button>
+        <button type="button" class="text-btn back-btn" data-mode="onb">Назад</button>
       </form>
     </main>
   </div>

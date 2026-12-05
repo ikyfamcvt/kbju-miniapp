@@ -1,23 +1,40 @@
-// Первый вход: два шага (SPEC.md, раздел 4.4).
+// Первый вход (SPEC.md, раздел 4.4) и экран «Настройки» (раздел 4.5).
 //   Шаг 1 — данные о себе (пол, возраст, рост, вес, активность). Необязательно.
 //   Шаг 2 — какие шкалы включить. Если данные есть, калории и белок рассчитаны.
+//
+// Настройки используют те же два экрана в режиме 'settings':
+//   экран шага 2 → «Настройки» (шкалы и нормы, «Пересчитать норму», «Мои продукты», «Сохранить»);
+//   экран шага 1 → «Пересчитать норму».
+// Какие элементы видны в каком режиме, задаёт атрибут data-mode="onb" | "settings" в index.html.
+//
 // Данные о себе живут только в полях формы: по ним считаем нормы и сохраняем лишь нормы.
 import { state } from './state.js';
-import { saveSettings } from './settings.js';
+import { saveSettings, GOAL_KEYS } from './settings.js';
 import { kcalNorm, proteinNorm, ACTIVITY_LEVELS, CALC_AGE } from './calc.js';
 import { validateGoal, validateRange, BODY_LIMITS } from './validate.js';
 import { formatInt } from './format.js';
-import { openScreen, resetTo } from './navigation.js';
-import { showSaveError } from './toast.js';
+import { openScreen, resetTo, back, setLeaveGuard } from './navigation.js';
+import { showToast, showSaveError } from './toast.js';
+import { confirmDialog } from './telegram.js';
 
 const $ = (id) => document.getElementById(id);
 const checkedValue = (name) => document.querySelector(`input[name="${name}"]:checked`)?.value ?? null;
 const isEmpty = (id) => $(id).value.trim() === '';
 
-let onDone = () => {};    // что сделать после завершения (задаётся в initOnboarding)
-let body = null;          // данные с шага 1 или null, если их пропустили
-let kcalEdited = false;   // нажали «Изменить» у рассчитанных калорий
+let mode = 'onb';          // 'onb' — первый вход, 'settings' — экран настроек
+let onDone = () => {};     // после первого входа (задаётся в initOnboarding)
+let onSaved = () => {};    // после сохранения настроек
+let body = null;           // данные с шага 1 или null, если их не вводили
+let kcalEdited = false;    // нажали «Изменить» у рассчитанных калорий
 let proteinEdited = false;
+let dirty = false;         // в настройках есть несохранённые изменения
+
+// ---------- Режим ----------
+function applyMode() {
+  for (const el of document.querySelectorAll('#screen-onb1 [data-mode], #screen-onb2 [data-mode]')) {
+    el.hidden = el.dataset.mode !== mode;
+  }
+}
 
 // ---------- Ошибки под полями ----------
 // id — id поля; строка ошибки имеет id «<id>-error»
@@ -39,6 +56,11 @@ function showErrors(errors) {
   target?.focus();
 }
 
+function clearErrors(selector) {
+  for (const line of document.querySelectorAll(`${selector} .field-error`)) line.hidden = true;
+  for (const input of document.querySelectorAll(`${selector} [aria-invalid]`)) input.removeAttribute('aria-invalid');
+}
+
 // ================= Шаг 1: данные о себе =================
 
 const BODY_INPUTS = ['body-age', 'body-height', 'body-weight'];
@@ -48,8 +70,9 @@ function bodyIsBlank() {
 }
 
 function submitStep1() {
-  // Ничего не заполнили и нажали «Дальше» — то же самое, что «Пропустить»
-  if (bodyIsBlank()) {
+  // Первый вход: ничего не заполнили и нажали «Дальше» — то же самое, что «Пропустить».
+  // В настройках данные нужны: без них пересчитывать нечего.
+  if (mode === 'onb' && bodyIsBlank()) {
     goToStep2(null);
     return;
   }
@@ -70,7 +93,9 @@ function submitStep1() {
     showErrors(errors);
     return;
   }
-  goToStep2({ sex, age: age.value, height: height.value, weight: weight.value, activity });
+  const data = { sex, age: age.value, height: height.value, weight: weight.value, activity };
+  if (mode === 'onb') goToStep2(data);
+  else applyRecalc(data);
 }
 
 function goToStep2(data) {
@@ -82,10 +107,32 @@ function goToStep2(data) {
   openScreen('screen-onb2');
 }
 
-// ================= Шаг 2: шкалы =================
+// «Пересчитать норму» в настройках: включаем калории и белок с новым расчётом
+// и возвращаемся в настройки. Сохранится по кнопке «Сохранить».
+function applyRecalc(data) {
+  body = data;
+  kcalEdited = false;
+  proteinEdited = false;
+  $('kcal-on').checked = true;
+  $('p-on').checked = true;
+  setError('kcal-value', null);
+  setError('p-value', null);
+  updateStep2();
+  dirty = true;
+  back();
+  showToast('Норма пересчитана. Нажми «Сохранить»');
+}
+
+function openRecalc() {
+  $('onb1-form').reset();
+  clearErrors('#screen-onb1');
+  openScreen('screen-onb1');
+}
+
+// ================= Шаг 2: шкалы (он же «Настройки») =================
 
 function updateStep2() {
-  for (const key of ['kcal', 'water', 'p', 'f', 'c']) $(`${key}-body`).hidden = !$(`${key}-on`).checked;
+  for (const key of GOAL_KEYS) $(`${key}-body`).hidden = !$(`${key}-on`).checked;
 
   // Калории и белок: есть данные — показываем расчёт, нет или нажали «Изменить» — поле
   const kcalManual = body === null || kcalEdited;
@@ -99,15 +146,18 @@ function updateStep2() {
   if (body) $('p-result-value').textContent = `≈ ${formatInt(proteinNorm(body.weight))} г в день`;
 }
 
+const KINDS = { kcal: 'kcal', water: 'water', p: 'grams', f: 'grams', c: 'grams' };
+
 // Цель, введённая вручную (шкала включена). Пустое поле — ошибка: иначе шкала
 // молча пропала бы, хотя переключатель включён (решение автора).
-// kind — 'kcal' | 'water' | 'grams'. При ошибке пишет её в errors.
-function manualGoal(id, kind, errors) {
+// При ошибке пишет её в errors.
+function manualGoal(key, errors) {
+  const id = `${key}-value`;
   if (isEmpty(id)) {
     errors[id] = 'Введи норму или выключи шкалу';
     return { on: false, value: null };
   }
-  const check = validateGoal($(id).value, kind);
+  const check = validateGoal($(id).value, KINDS[key]);
   if (check.ok) return { on: true, value: check.value };
   errors[id] = check.error;
   return { on: false, value: null };
@@ -115,28 +165,32 @@ function manualGoal(id, kind, errors) {
 
 async function submitStep2() {
   const errors = {};
-  const off = { on: false, value: null };
+  const saved = state.settings.goals;
   const goals = {};
 
-  if (!$('kcal-on').checked) goals.kcal = off;
-  else if (body && !kcalEdited) goals.kcal = { on: true, value: kcalNorm(body), calc: true };
-  else goals.kcal = { ...manualGoal('kcal-value', 'kcal', errors), calc: false };
-
-  goals.water = $('water-on').checked ? manualGoal('water-value', 'water', errors) : off;
-
-  if (!$('p-on').checked) goals.p = off;
-  else if (body && !proteinEdited) goals.p = { on: true, value: proteinNorm(body.weight), calc: true };
-  else goals.p = { ...manualGoal('p-value', 'grams', errors), calc: false };
-
-  for (const key of ['f', 'c']) {
-    goals[key] = $(`${key}-on`).checked ? manualGoal(`${key}-value`, 'grams', errors) : off;
+  for (const key of GOAL_KEYS) {
+    if (!$(`${key}-on`).checked) {
+      // Выключенная шкала помнит прежнюю норму: включишь снова — число уже на месте
+      goals[key] = { on: false, value: saved[key].value ?? null };
+      continue;
+    }
+    const calculated = (key === 'kcal' && body && !kcalEdited) || (key === 'p' && body && !proteinEdited);
+    if (calculated) {
+      goals[key] = { on: true, value: key === 'kcal' ? kcalNorm(body) : proteinNorm(body.weight), calc: true };
+      continue;
+    }
+    goals[key] = manualGoal(key, errors);
+    if (key === 'kcal' || key === 'p') {
+      // Число не трогали — норма так и остаётся «ориентировочной»
+      goals[key].calc = Boolean(saved[key].calc && saved[key].value === goals[key].value);
+    }
   }
 
   if (Object.keys(errors).length > 0) {
     showErrors(errors);
     return;
   }
-  await finish({ onboarded: true, goals });
+  await finish({ ...state.settings, onboarded: true, goals });
 }
 
 // ================= Завершение =================
@@ -149,8 +203,10 @@ async function finish(settings) {
     return;
   }
   state.settings = settings;
+  dirty = false;
   resetForms(); // данные о себе больше не нужны — стираем их из полей
-  onDone();
+  if (mode === 'onb') onDone();
+  else onSaved();
 }
 
 function resetForms() {
@@ -159,20 +215,37 @@ function resetForms() {
   body = null;
   kcalEdited = false;
   proteinEdited = false;
-  for (const line of document.querySelectorAll('.onb .field-error')) line.hidden = true;
-  for (const input of document.querySelectorAll('.onb [aria-invalid]')) input.removeAttribute('aria-invalid');
+  clearErrors('.onb');
   updateStep2();
 }
 
 export function openOnboarding() {
+  mode = 'onb';
+  applyMode();
   resetForms();
   resetTo('screen-onb1');
 }
 
+// Экран «Настройки»: переключатели и нормы из сохранённых настроек
+export function openSettings() {
+  mode = 'settings';
+  applyMode();
+  resetForms();
+  for (const key of GOAL_KEYS) {
+    const goal = state.settings.goals[key];
+    $(`${key}-on`).checked = goal.on;
+    $(`${key}-value`).value = goal.value ?? '';
+  }
+  updateStep2();
+  dirty = false;
+  openScreen('screen-onb2');
+}
+
 // ================= Подключение кнопок и полей =================
 
-export function initOnboarding({ onFinish }) {
+export function initOnboarding({ onFinish, onSettingsSaved, onOpenProducts }) {
   onDone = onFinish;
+  onSaved = onSettingsSaved;
 
   // Уровни активности — из calc.js, чтобы описания были в одном месте
   for (const level of ACTIVITY_LEVELS) {
@@ -199,8 +272,14 @@ export function initOnboarding({ onFinish }) {
   });
   $('onb-skip').addEventListener('click', () => goToStep2(null));
 
-  // Шаг 2
-  $('onb2-form').addEventListener('change', updateStep2);
+  // Шаг 2 / настройки
+  $('onb2-form').addEventListener('change', () => {
+    dirty = true;
+    updateStep2();
+  });
+  $('onb2-form').addEventListener('input', () => {
+    dirty = true;
+  });
   $('kcal-edit').addEventListener('click', () => {
     $('kcal-value').value = String(kcalNorm(body));
     kcalEdited = true;
@@ -216,5 +295,20 @@ export function initOnboarding({ onFinish }) {
   $('onb2-form').addEventListener('submit', (event) => {
     event.preventDefault();
     submitStep2();
+  });
+
+  // Только в настройках
+  $('recalc').addEventListener('click', openRecalc);
+  $('open-products').addEventListener('click', onOpenProducts);
+
+  // Уходим из настроек, не сохранив, — переспрашиваем
+  setLeaveGuard('screen-onb2', async () => {
+    if (mode !== 'settings' || !dirty) return true;
+    const leave = await confirmDialog('Выйти без сохранения? Изменения пропадут.');
+    if (leave) {
+      dirty = false;
+      resetForms();
+    }
+    return leave;
   });
 }

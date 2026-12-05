@@ -1,5 +1,7 @@
 // Добавление еды: поиск продукта → граммы → запись в дневник.
 // Плюс создание, правка и удаление своих продуктов.
+// Тот же экран открывается из настроек как «Мои продукты»: там нажатие на продукт
+// открывает его правку, а не выбор граммов.
 import { state } from './state.js';
 import { saveProduct, deleteProduct, newId, byName } from './data.js';
 import { portion } from './calc.js';
@@ -16,6 +18,7 @@ const $ = (id) => document.getElementById(id);
 const search = $('product-search');
 const list = $('product-list');
 const productsEmpty = $('products-empty');
+let manage = false; // true — экран «Мои продукты» из настроек
 
 function renderProduct(product) {
   const item = $('product-tpl').content.firstElementChild.cloneNode(true);
@@ -23,8 +26,9 @@ function renderProduct(product) {
   field('name').textContent = product.n;
   field('info').textContent =
     `${formatInt(product.k)} ккал · ${formatMacros(product, { decimals: true })} на 100 г`;
-  field('pick').addEventListener('click', () => openPortion(product));
+  field('pick').addEventListener('click', () => (manage ? openProductForm(product) : openPortion(product)));
   const edit = field('edit');
+  edit.hidden = manage; // в «Моих продуктах» правка открывается нажатием на сам продукт
   edit.setAttribute('aria-label', `Изменить продукт «${product.n}»`);
   edit.addEventListener('click', () => openProductForm(product));
   return item;
@@ -44,11 +48,16 @@ function renderProductList() {
   productsEmpty.hidden = found.length > 0;
 }
 
-export function openAddFood() {
+function openProductList(isManage) {
+  manage = isManage;
+  $('add-title').textContent = manage ? 'Мои продукты' : 'Добавить еду';
   search.value = '';
   renderProductList();
   openScreen('screen-add');
 }
+
+export const openAddFood = () => openProductList(false);
+export const openProducts = () => openProductList(true);
 
 // ================= Экран «Сколько граммов» =================
 const portionForm = $('portion-form');
@@ -188,7 +197,7 @@ productForm.addEventListener('submit', async (event) => {
   state.products = [...state.products.filter((p) => p.id !== product.id), product].sort(byName);
   renderProductList();
 
-  if (editing) {
+  if (editing || manage) {
     back();
     showToast('Продукт сохранён');
   } else {

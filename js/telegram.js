@@ -29,3 +29,18 @@ export function setBackButton(visible, onClick) {
     webApp.BackButton.hide();
   }
 }
+
+// Пункт «Настройки» в меню «⋯» самого Telegram (Bot API 7.0+)
+let settingsHandler = null;
+export function setSettingsButton(visible, onClick) {
+  if (!supports('7.0') || !webApp.SettingsButton) return;
+  if (settingsHandler) webApp.SettingsButton.offClick(settingsHandler);
+  settingsHandler = null;
+  if (visible) {
+    settingsHandler = onClick;
+    webApp.SettingsButton.onClick(onClick);
+    webApp.SettingsButton.show();
+  } else {
+    webApp.SettingsButton.hide();
+  }
+}

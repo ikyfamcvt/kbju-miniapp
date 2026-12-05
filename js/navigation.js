@@ -24,7 +24,16 @@ export function replaceScreen(id) {
   show(id);
 }
 
-export function back() {
+// Экран может попросить подтверждение перед уходом «Назад»
+// (например, настройки с несохранёнными изменениями). guard возвращает true — можно уходить.
+const guards = {};
+export function setLeaveGuard(id, guard) {
+  guards[id] = guard;
+}
+
+export async function back() {
+  const current = stack[stack.length - 1];
+  if (guards[current] && !(await guards[current]())) return;
   if (stack.length > 1) stack.pop();
   show(stack[stack.length - 1]);
 }
@@ -34,6 +43,10 @@ export function resetTo(id) {
   stack.length = 0;
   stack.push(id);
   show(id);
+}
+
+export function currentScreen() {
+  return stack[stack.length - 1];
 }
 
 export function backToMain() {
