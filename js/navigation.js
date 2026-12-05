@@ -29,7 +29,13 @@ export function back() {
   show(stack[stack.length - 1]);
 }
 
+// Начать стопку заново с указанного экрана (например, с первого входа)
+export function resetTo(id) {
+  stack.length = 0;
+  stack.push(id);
+  show(id);
+}
+
 export function backToMain() {
-  stack.length = 1;
-  show('screen-main');
+  resetTo('screen-main');
 }

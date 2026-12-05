@@ -1,7 +1,7 @@
 // Расчёты. Только «чистые» функции: получают числа, возвращают числа,
 // ничего не читают и не сохраняют. Так их легко проверить тестами.
 //
-// Нормы (Миффлин — Сан-Жеор, активность, белок) добавим на этапе 3.
+// Нормы (калории, белок) — во второй половине файла.
 
 // Округление до одного знака после запятой
 export const round1 = (x) => Math.round(x * 10) / 10;
@@ -28,4 +28,65 @@ export function dayTotals(entries) {
     sum.c += entry.c;
   }
   return { k: sum.k, p: round1(sum.p), f: round1(sum.f), c: round1(sum.c) };
+}
+
+// =====================================================================
+// Нормы (SPEC.md, раздел 6).
+// ⚠️ ВСЁ, ЧТО ПОМЕЧЕНО «СВЕРИТЬ», АВТОР ПРОВЕРЯЕТ ПО ИСТОЧНИКУ.
+// Числа вынесены в константы, чтобы поправить их в одном месте.
+// =====================================================================
+
+// СВЕРИТЬ: формула Миффлина — Сан-Жеора.
+// BMR = 10 × вес(кг) + 6,25 × рост(см) − 5 × возраст + (5 мужчины / −161 женщины)
+export const MIFFLIN = {
+  perKg: 10,
+  perCm: 6.25,
+  perYear: 5,
+  male: 5,
+  female: -161,
+};
+
+// СВЕРИТЬ: коэффициенты и описания уровней активности
+export const ACTIVITY_LEVELS = [
+  { id: 'sedentary', factor: 1.2, title: 'Сидячая', hint: 'почти без тренировок' },
+  { id: 'light', factor: 1.375, title: 'Лёгкая', hint: '1–3 тренировки в неделю' },
+  { id: 'moderate', factor: 1.55, title: 'Средняя', hint: '3–5 тренировок в неделю' },
+  { id: 'high', factor: 1.725, title: 'Высокая', hint: '6–7 тренировок в неделю' },
+  { id: 'extreme', factor: 1.9, title: 'Очень высокая', hint: 'тяжёлый труд или два занятия в день' },
+];
+
+// СВЕРИТЬ: граммов белка на 1 кг веса (в макетах пример 1,4: 72 кг ≈ 100 г)
+export const PROTEIN_PER_KG = 1.4;
+
+// Округление результатов. Калории — до 50 (по SPEC).
+// Белок до 5 г — наш выбор, чтобы совпасть с макетом (72 × 1,4 = 100,8 ≈ 100).
+export const KCAL_ROUND_TO = 50;
+export const PROTEIN_ROUND_TO = 5;
+
+// Предложение из SPEC (на обсуждение): расчёт только для возраста 18–100
+export const CALC_AGE = { min: 18, max: 100 };
+
+const roundTo = (x, step) => Math.round(x / step) * step;
+
+// Базовый обмен (ккал в сутки). sex: 'male' | 'female'
+export function bmr({ sex, age, height, weight }) {
+  return (
+    MIFFLIN.perKg * weight +
+    MIFFLIN.perCm * height -
+    MIFFLIN.perYear * age +
+    (sex === 'male' ? MIFFLIN.male : MIFFLIN.female)
+  );
+}
+
+// Ориентировочная норма калорий. activity — id из ACTIVITY_LEVELS.
+// Возвращает null, если возраст вне CALC_AGE или уровень активности неизвестен.
+export function kcalNorm({ sex, age, height, weight, activity }) {
+  const level = ACTIVITY_LEVELS.find((l) => l.id === activity);
+  if (!level || age < CALC_AGE.min || age > CALC_AGE.max) return null;
+  return roundTo(bmr({ sex, age, height, weight }) * level.factor, KCAL_ROUND_TO);
+}
+
+// Ориентировочная норма белка по весу, г в день
+export function proteinNorm(weight) {
+  return roundTo(weight * PROTEIN_PER_KG, PROTEIN_ROUND_TO);
 }

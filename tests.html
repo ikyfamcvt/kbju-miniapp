@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Тесты КБЖУ</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; margin: 24px; }
+    .ok { color: #23894A; }
+    .fail { color: #B42318; font-weight: 700; }
+    li { margin: 4px 0; }
+  </style>
+</head>
+<body>
+  <h1>Тесты расчётов и проверок</h1>
+  <p id="summary">Идёт проверка…</p>
+  <ul id="results"></ul>
+
+  <script type="module">
+    // Простые тесты: «посчитали — сравнили с ожидаемым».
+    // Открой http://localhost:8000/tests.html — всё должно быть зелёным.
+    import { portion, dayTotals, bmr, kcalNorm, proteinNorm } from './js/calc.js';
+    import { parseNumber, validateProduct, validateGrams, validateGoal } from './js/validate.js';
+
+    const results = document.getElementById('results');
+    let passed = 0, failed = 0;
+
+    function check(name, actual, expected) {
+      const ok = JSON.stringify(actual) === JSON.stringify(expected);
+      ok ? passed++ : failed++;
+      const li = document.createElement('li');
+      li.className = ok ? 'ok' : 'fail';
+      li.textContent = `${ok ? '✓' : '✗'} ${name}` + (ok ? '' : ` — получили ${JSON.stringify(actual)}, ждали ${JSON.stringify(expected)}`);
+      results.append(li);
+    }
+
+    // --- Порции ---
+    check('Гречка 150 г (110 ккал, Б 4, Ж 1,5, У 21,3 на 100 г)',
+      portion({ k: 110, p: 4, f: 1.5, c: 21.3 }, 150), { k: 165, p: 6, f: 2.3, c: 32 });
+    check('Итоги дня', dayTotals([{ k: 100, p: 1.1, f: 2, c: 3 }, { k: 50, p: 2.2, f: 0, c: 1 }]),
+      { k: 150, p: 3.3, f: 2, c: 4 });
+
+    // --- Миффлин — Сан-Жеор ---
+    check('BMR: женщина 28 лет, 168 см, 72 кг', bmr({ sex: 'female', age: 28, height: 168, weight: 72 }), 1469);
+    check('BMR: мужчина 30 лет, 180 см, 80 кг', bmr({ sex: 'male', age: 30, height: 180, weight: 80 }), 1780);
+    check('Норма из макета: женщина 28/168/72, лёгкая активность ≈ 2 000',
+      kcalNorm({ sex: 'female', age: 28, height: 168, weight: 72, activity: 'light' }), 2000);
+    check('Мужчина 30/180/80, сидячая: 1780 × 1,2 = 2136 → 2150',
+      kcalNorm({ sex: 'male', age: 30, height: 180, weight: 80, activity: 'sedentary' }), 2150);
+    check('Возраст 17 — расчёт не делаем',
+      kcalNorm({ sex: 'female', age: 17, height: 165, weight: 55, activity: 'light' }), null);
+
+    // --- Белок ---
+    check('Белок из макета: 72 кг ≈ 100 г', proteinNorm(72), 100);
+
+    // --- Проверки ввода ---
+    check('Число с запятой «2,5»', parseNumber('2,5'), 2.5);
+    check('Отрицательное число не принимаем', Number.isNaN(parseNumber('-1')), true);
+    check('Граммы 0 — ошибка', validateGrams('0').ok, false);
+    check('Граммы 5000 — можно', validateGrams('5000').ok, true);
+    check('Продукт: сумма БЖУ 105 — ошибка суммы',
+      Object.keys(validateProduct({ name: 'Тест', k: '100', p: '10', f: '5', c: '90' }).errors), ['sum']);
+    check('Продукт: 1000 ккал и пустое название — две ошибки',
+      Object.keys(validateProduct({ name: '', k: '1000', p: '1', f: '1', c: '1' }).errors), ['name', 'k']);
+    check('Норма воды 2000 мл — можно', validateGoal('2000', 'water'), { ok: true, value: 2000 });
+
+    document.getElementById('summary').innerHTML = failed === 0
+      ? `<b class="ok">Все ${passed} проверок прошли</b>`
+      : `<b class="fail">Ошибок: ${failed}</b> из ${passed + failed}`;
+  </script>
+</body>
+</html>

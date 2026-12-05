@@ -62,3 +62,33 @@ export function validateGrams(text) {
   }
   return { ok: true, value: Math.round(grams * 10) / 10 };
 }
+
+// Допустимые значения норм и данных для расчёта.
+// В SPEC их нет — это наши разумные рамки от опечаток, их можно поменять.
+export const GOAL_LIMITS = {
+  kcal: { min: 300, max: 10000, unit: 'ккал' },
+  water: { min: 100, max: 10000, unit: 'мл' },
+  grams: { min: 1, max: 1000, unit: 'г' },  // белки, жиры, углеводы
+};
+
+export const BODY_LIMITS = {
+  height: { min: 100, max: 250 },  // см
+  weight: { min: 30, max: 300 },   // кг
+};
+
+// Проверка нормы. kind — 'kcal' | 'water' | 'grams'
+export function validateGoal(text, kind) {
+  const { min, max, unit } = GOAL_LIMITS[kind];
+  const value = parseNumber(text);
+  if (Number.isNaN(value)) return { ok: false, error: 'Введи число' };
+  if (value < min || value > max) return { ok: false, error: `От ${min} до ${max} ${unit}` };
+  return { ok: true, value: Math.round(value) };
+}
+
+// Проверка числа в рамках { min, max }
+export function validateRange(text, { min, max }) {
+  const value = parseNumber(text);
+  if (Number.isNaN(value)) return { ok: false, error: 'Введи число' };
+  if (value < min || value > max) return { ok: false, error: `От ${min} до ${max}` };
+  return { ok: true, value };
+}

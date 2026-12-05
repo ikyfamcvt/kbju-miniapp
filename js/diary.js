@@ -6,6 +6,7 @@ import { dayTotals } from './calc.js';
 import { formatInt, formatDecimal, formatMacros } from './format.js';
 import { showToast, showSaveError } from './toast.js';
 import { haptic } from './telegram.js';
+import { goalValue } from './settings.js';
 
 const $ = (id) => document.getElementById(id);
 const els = {
@@ -13,6 +14,7 @@ const els = {
   nextDay: $('next-day'),
   dateTitle: $('date-title'),
   kcalEaten: $('kcal-eaten'),
+  kcalOf: $('kcal-of'),
   macrosLine: $('macros-line'),
   waterText: $('water-text'),
   entries: $('entries'),
@@ -45,13 +47,21 @@ function renderEntry(entry) {
 
 function renderDiary() {
   const totals = dayTotals(state.day.e);
+  const kcalGoal = goalValue(state.settings, 'kcal');
+  const waterGoal = goalValue(state.settings, 'water');
+  const litres = formatDecimal(state.day.w / 1000);
+
+  // Шкалы появятся на этапе 4; пока только текст «из N»
   els.kcalEaten.textContent = formatInt(totals.k);
+  els.kcalOf.textContent = kcalGoal ? `из ${formatInt(kcalGoal)} ккал` : 'ккал';
   els.macrosLine.textContent = formatMacros(totals, { unit: ' г' });
-  els.waterText.textContent = `${formatDecimal(state.day.w / 1000)} л`;
+  els.waterText.textContent = waterGoal ? `${litres} из ${formatDecimal(waterGoal / 1000)} л` : `${litres} л`;
 
   els.entries.replaceChildren(...state.day.e.map(renderEntry));
   els.entriesEmpty.hidden = state.day.e.length > 0;
 }
+
+let onSetGoal = () => {}; // открыть экран «Задать норму» (задаётся в initDiary)
 
 const MACROS = [
   { key: 'p', title: 'Белок' },
@@ -63,11 +73,17 @@ function renderMacros() {
   const totals = dayTotals(state.day.e);
   const cards = MACROS.map(({ key, title }) => {
     const card = $('macro-card-tpl').content.firstElementChild.cloneNode(true);
-    card.querySelector('[data-field="title"]').textContent = title;
-    card.querySelector('[data-field="amount"]').textContent = `${formatInt(totals[key])} г`;
-    card.querySelector('[data-field="set-goal"]').addEventListener('click', () =>
-      showToast('Нормы можно будет задать на следующих этапах'),
-    );
+    const field = (name) => card.querySelector(`[data-field="${name}"]`);
+    const goal = goalValue(state.settings, key);
+    const eaten = formatInt(totals[key]);
+
+    field('title').textContent = title;
+    field('amount').textContent = goal ? `${eaten} из ${formatInt(goal)} г` : `${eaten} г`;
+    // Подпись только у рассчитанной нормы белка
+    field('estimate').hidden = !(goal && state.settings.goals[key].calc);
+    field('no-goal').hidden = Boolean(goal);
+    field('set-goal').hidden = Boolean(goal);
+    field('set-goal').addEventListener('click', () => onSetGoal(key));
     return card;
   });
   els.panelMacros.replaceChildren(...cards);
@@ -152,7 +168,8 @@ function changeDate(days) {
 }
 
 // ---------- Нажатия ----------
-export function initDiary({ onAddFood }) {
+export function initDiary({ onAddFood, onSetGoal: setGoal }) {
+  onSetGoal = setGoal;
   els.prevDay.addEventListener('click', () => changeDate(-1));
   els.nextDay.addEventListener('click', () => changeDate(1));
 

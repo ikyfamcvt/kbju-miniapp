@@ -11,7 +11,7 @@
 </head>
 <body>
   <!-- ================= Главный экран: вкладки «Дневник» и «БЖУ» ================= -->
-  <div class="screen" id="screen-main">
+  <div class="screen" id="screen-main" hidden>
     <!-- Шапка с датой: общая для обеих вкладок -->
     <header class="date-bar">
       <button type="button" class="icon-btn" id="prev-day" aria-label="Предыдущий день">
@@ -185,6 +185,243 @@
     </footer>
   </div>
 
+  <!-- ================= Первый вход, шаг 1: калории и вода ================= -->
+  <div class="screen" id="screen-onb1" hidden>
+    <main class="content">
+      <form class="onb" id="onb1-form" novalidate>
+        <div class="steps" aria-hidden="true"><span class="done"></span><span></span></div>
+        <p class="muted small-text">Шаг 1 из 2</p>
+        <h1 class="onb-title">Настроим цели?</h1>
+        <p class="muted body-text">Это необязательно: приложением можно пользоваться и без шкал. Всё можно изменить позже.</p>
+
+        <!-- Калории -->
+        <section class="card goal">
+          <div class="goal-head">
+            <h2 class="card-title" id="kcal-goal-title">Калории</h2>
+            <span class="pill">полезно</span>
+            <label class="switch">
+              <input type="checkbox" role="switch" id="kcal-on" aria-labelledby="kcal-goal-title" checked>
+              <span class="switch-track" aria-hidden="true"></span>
+            </label>
+          </div>
+
+          <div class="goal-body" id="kcal-body">
+            <p class="muted body-text">Зелёная шкала покажет, сколько калорий ты съел за день.</p>
+
+            <div class="choices" role="radiogroup" aria-label="Как задать норму калорий">
+              <label class="choice">
+                <input type="radio" name="kcal-mode" value="calc" checked>
+                <span class="choice-title">Рассчитать</span>
+                <span class="choice-text">Введи свои данные, и мы подскажем ориентир.</span>
+              </label>
+              <label class="choice">
+                <input type="radio" name="kcal-mode" value="manual">
+                <span class="choice-title">Ввести самому</span>
+                <span class="choice-text">Если уже знаешь свою норму, просто укажи её.</span>
+              </label>
+            </div>
+
+            <!-- Данные для расчёта: нигде не сохраняются -->
+            <div class="stack" id="kcal-calc">
+              <fieldset class="fieldset">
+                <legend class="field-label">Пол</legend>
+                <div class="choices">
+                  <label class="choice choice-row"><input type="radio" name="sex" value="female"><span class="choice-title">Женский</span></label>
+                  <label class="choice choice-row"><input type="radio" name="sex" value="male"><span class="choice-title">Мужской</span></label>
+                </div>
+                <p class="field-error" id="sex-error" hidden></p>
+              </fieldset>
+
+              <div class="field-row3">
+                <div class="field">
+                  <label class="field-label" for="body-age">Возраст</label>
+                  <input class="field-input" type="text" inputmode="numeric" id="body-age" autocomplete="off" aria-describedby="body-age-error">
+                  <p class="field-error" id="body-age-error" hidden></p>
+                </div>
+                <div class="field">
+                  <label class="field-label" for="body-height">Рост, см</label>
+                  <input class="field-input" type="text" inputmode="decimal" id="body-height" autocomplete="off" aria-describedby="body-height-error">
+                  <p class="field-error" id="body-height-error" hidden></p>
+                </div>
+                <div class="field">
+                  <label class="field-label" for="body-weight">Вес, кг</label>
+                  <input class="field-input" type="text" inputmode="decimal" id="body-weight" autocomplete="off" aria-describedby="body-weight-error">
+                  <p class="field-error" id="body-weight-error" hidden></p>
+                </div>
+              </div>
+
+              <div class="field">
+                <label class="field-label" for="body-activity">Активность</label>
+                <select class="field-input" id="body-activity" aria-describedby="body-activity-error">
+                  <option value="" selected disabled>Выбери уровень</option>
+                </select>
+                <p class="field-error" id="body-activity-error" hidden></p>
+              </div>
+
+              <p class="muted note">Эти данные нужны только для расчёта, мы их не сохраняем.</p>
+
+              <div class="result-box result-row" id="kcal-result" hidden>
+                <div>
+                  <p class="result-caption">ориентировочная норма</p>
+                  <p class="result-value" id="kcal-result-value"></p>
+                </div>
+                <button type="button" class="link-btn" id="kcal-edit">Изменить</button>
+              </div>
+              <p class="muted small-text" id="kcal-result-hint">Заполни данные выше, и здесь появится ориентир.</p>
+            </div>
+
+            <!-- Норма вручную (режим «Ввести самому» или после «Изменить») -->
+            <div class="field" id="kcal-manual" hidden>
+              <label class="field-label" for="kcal-value">Норма в день, ккал</label>
+              <input class="field-input" type="text" inputmode="numeric" id="kcal-value" autocomplete="off" aria-describedby="kcal-value-error">
+              <p class="field-error" id="kcal-value-error" hidden></p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Вода -->
+        <section class="card goal">
+          <div class="goal-head">
+            <h2 class="card-title" id="water-goal-title">Вода</h2>
+            <span class="pill">полезно</span>
+            <label class="switch switch-blue">
+              <input type="checkbox" role="switch" id="water-on" aria-labelledby="water-goal-title" checked>
+              <span class="switch-track" aria-hidden="true"></span>
+            </label>
+          </div>
+          <div class="goal-body" id="water-body">
+            <p class="muted body-text">Синяя шкала наполняется, пока ты пьёшь воду.</p>
+            <div class="field">
+              <label class="field-label" for="water-value">Норма в день, мл</label>
+              <input class="field-input" type="text" inputmode="numeric" id="water-value" value="2000" autocomplete="off" aria-describedby="water-value-error">
+              <p class="field-error" id="water-value-error" hidden></p>
+            </div>
+          </div>
+        </section>
+
+        <button type="submit" class="main-btn main-btn-wide">Дальше</button>
+        <button type="button" class="text-btn" id="onb-skip">Пропустить</button>
+      </form>
+    </main>
+  </div>
+
+  <!-- ================= Первый вход, шаг 2: белок, жиры, углеводы ================= -->
+  <div class="screen" id="screen-onb2" hidden>
+    <main class="content">
+      <form class="onb" id="onb2-form" novalidate>
+        <div class="steps" aria-hidden="true"><span class="done"></span><span class="done"></span></div>
+        <p class="muted small-text">Шаг 2 из 2</p>
+        <h1 class="onb-title">Белок, жиры и углеводы</h1>
+        <p class="muted body-text">Тоже необязательно. Съеденное мы считаем в любом случае, а нормы нужны только для шкал.</p>
+
+        <!-- Белок -->
+        <section class="card goal">
+          <div class="goal-head">
+            <h2 class="card-title" id="p-goal-title">Белок</h2>
+            <span class="pill">полезно</span>
+            <label class="switch">
+              <input type="checkbox" role="switch" id="p-on" aria-labelledby="p-goal-title" checked>
+              <span class="switch-track" aria-hidden="true"></span>
+            </label>
+          </div>
+          <div class="goal-body" id="p-body">
+            <p class="muted body-text">Зелёная шкала покажет, сколько белка ты съел за день.</p>
+
+            <!-- Вес спрашиваем здесь, только если его не было на шаге 1 -->
+            <div class="field" id="p-weight-field" hidden>
+              <label class="field-label" for="p-weight">Вес, кг (для расчёта, не сохраняем)</label>
+              <input class="field-input" type="text" inputmode="decimal" id="p-weight" autocomplete="off" aria-describedby="p-weight-error">
+              <p class="field-error" id="p-weight-error" hidden></p>
+            </div>
+
+            <div class="result-box result-row" id="p-result" hidden>
+              <div>
+                <p class="result-caption">ориентировочная норма по твоему весу</p>
+                <p class="result-value" id="p-result-value"></p>
+              </div>
+              <button type="button" class="link-btn" id="p-edit">Изменить</button>
+            </div>
+            <button type="button" class="link-btn link-btn-left" id="p-manual-btn" hidden>Ввести норму самому</button>
+
+            <div class="field" id="p-manual" hidden>
+              <label class="field-label" for="p-value">Норма в день, г</label>
+              <input class="field-input" type="text" inputmode="numeric" id="p-value" autocomplete="off" aria-describedby="p-value-error">
+              <p class="field-error" id="p-value-error" hidden></p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Жиры -->
+        <section class="card goal">
+          <div class="goal-head">
+            <h2 class="card-title" id="f-goal-title">Жиры</h2>
+            <span class="pill">полезно</span>
+            <label class="switch">
+              <input type="checkbox" role="switch" id="f-on" aria-labelledby="f-goal-title" checked>
+              <span class="switch-track" aria-hidden="true"></span>
+            </label>
+          </div>
+          <div class="goal-body" id="f-body">
+            <p class="muted body-text">Норму ты вводишь сам, мы её не подсказываем.</p>
+            <div class="field">
+              <label class="field-label" for="f-value">Норма в день, г</label>
+              <input class="field-input" type="text" inputmode="numeric" id="f-value" autocomplete="off" aria-describedby="f-value-error">
+              <p class="field-error" id="f-value-error" hidden></p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Углеводы: по умолчанию выключены -->
+        <section class="card goal">
+          <div class="goal-head">
+            <h2 class="card-title" id="c-goal-title">Углеводы</h2>
+            <span class="pill">полезно</span>
+            <label class="switch">
+              <input type="checkbox" role="switch" id="c-on" aria-labelledby="c-goal-title">
+              <span class="switch-track" aria-hidden="true"></span>
+            </label>
+          </div>
+          <div class="goal-body" id="c-body" hidden>
+            <p class="muted body-text">Норму ты вводишь сам, мы её не подсказываем.</p>
+            <div class="field">
+              <label class="field-label" for="c-value">Норма в день, г</label>
+              <input class="field-input" type="text" inputmode="numeric" id="c-value" autocomplete="off" aria-describedby="c-value-error">
+              <p class="field-error" id="c-value-error" hidden></p>
+            </div>
+          </div>
+        </section>
+
+        <button type="submit" class="main-btn main-btn-wide">Готово</button>
+        <button type="button" class="text-btn back-btn">Назад</button>
+      </form>
+    </main>
+  </div>
+
+  <!-- ================= Задать норму (кнопка на вкладке «БЖУ») ================= -->
+  <div class="screen" id="screen-goal" hidden>
+    <header class="screen-head">
+      <button type="button" class="icon-btn back-btn" aria-label="Назад">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <h1 class="screen-title" id="goal-title">Норма</h1>
+    </header>
+
+    <main class="content">
+      <form class="panel" id="goal-form" novalidate>
+        <div class="field">
+          <label class="field-label" for="goal-value">Норма в день, г</label>
+          <input class="field-input" type="text" inputmode="numeric" id="goal-value" autocomplete="off" aria-describedby="goal-value-error">
+          <p class="field-error" id="goal-value-error" hidden></p>
+        </div>
+        <p class="muted small-text">Изменить или выключить норму можно будет в настройках.</p>
+      </form>
+    </main>
+
+    <footer class="bottom bottom-safe">
+      <button type="submit" form="goal-form" class="main-btn">Сохранить</button>
+    </footer>
+  </div>
+
   <!-- ================= Шаблоны ================= -->
 
   <!-- Карточка на вкладке «БЖУ» -->
@@ -194,7 +431,8 @@
         <h2 class="card-title" data-field="title"></h2>
         <span class="muted" data-field="amount"></span>
       </div>
-      <p class="muted body-text">Норма не задана. Шкала появится, когда ты её введёшь.</p>
+      <p class="muted small-text" data-field="estimate" hidden>ориентировочная норма</p>
+      <p class="muted body-text" data-field="no-goal">Норма не задана. Шкала появится, когда ты её введёшь.</p>
       <button type="button" class="outline-btn" data-field="set-goal">Задать норму</button>
     </article>
   </template>
