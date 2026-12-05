@@ -548,3 +548,11 @@ select.field-input { appearance: auto; }
   font-size: 16px;
   font-weight: 600;
 }
+
+/* Общая подпись над группой карточек (шаг 2 первого входа) */
+.section-caption {
+  margin-top: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+}

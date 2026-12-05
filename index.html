@@ -248,33 +248,6 @@
         <h1 class="onb-title">Какие шкалы включить?</h1>
         <p class="muted body-text">Съеденное мы считаем в любом случае, а нормы нужны только для шкал. Если оставить поле пустым, шкалы не будет.</p>
 
-        <!-- Калории -->
-        <section class="card goal">
-          <div class="goal-head">
-            <h2 class="card-title" id="kcal-goal-title">Калории</h2>
-            <span class="pill">полезно</span>
-            <label class="switch">
-              <input type="checkbox" role="switch" id="kcal-on" aria-labelledby="kcal-goal-title" checked>
-              <span class="switch-track" aria-hidden="true"></span>
-            </label>
-          </div>
-          <div class="goal-body" id="kcal-body">
-            <p class="muted body-text">Зелёная шкала покажет, сколько калорий ты съел за день.</p>
-            <div class="result-box result-row" id="kcal-result" hidden>
-              <div>
-                <p class="result-caption">ориентировочная норма</p>
-                <p class="result-value" id="kcal-result-value"></p>
-              </div>
-              <button type="button" class="link-btn" id="kcal-edit">Изменить</button>
-            </div>
-            <div class="field" id="kcal-manual">
-              <label class="field-label" for="kcal-value">Норма в день, ккал</label>
-              <input class="field-input" type="text" inputmode="numeric" id="kcal-value" autocomplete="off" aria-describedby="kcal-value-error">
-              <p class="field-error" id="kcal-value-error" hidden></p>
-            </div>
-          </div>
-        </section>
-
         <!-- Вода -->
         <section class="card goal">
           <div class="goal-head">
@@ -295,6 +268,34 @@
           </div>
         </section>
 
+        <p class="section-caption">Зелёные шкалы покажут, сколько ты съел за день. Включи те, что нужны:</p>
+
+        <!-- Калории -->
+        <section class="card goal">
+          <div class="goal-head">
+            <h2 class="card-title" id="kcal-goal-title">Калории</h2>
+            <span class="pill">полезно</span>
+            <label class="switch">
+              <input type="checkbox" role="switch" id="kcal-on" aria-labelledby="kcal-goal-title" checked>
+              <span class="switch-track" aria-hidden="true"></span>
+            </label>
+          </div>
+          <div class="goal-body" id="kcal-body">
+            <div class="result-box result-row" id="kcal-result" hidden>
+              <div>
+                <p class="result-caption">ориентировочная норма</p>
+                <p class="result-value" id="kcal-result-value"></p>
+              </div>
+              <button type="button" class="link-btn" id="kcal-edit">Изменить</button>
+            </div>
+            <div class="field" id="kcal-manual">
+              <label class="field-label" for="kcal-value">Норма в день, ккал</label>
+              <input class="field-input" type="text" inputmode="numeric" id="kcal-value" autocomplete="off" aria-describedby="kcal-value-error">
+              <p class="field-error" id="kcal-value-error" hidden></p>
+            </div>
+          </div>
+        </section>
+
         <!-- Белок -->
         <section class="card goal">
           <div class="goal-head">
@@ -306,7 +307,6 @@
             </label>
           </div>
           <div class="goal-body" id="p-body">
-            <p class="muted body-text">Зелёная шкала покажет, сколько белка ты съел за день.</p>
             <div class="result-box result-row" id="p-result" hidden>
               <div>
                 <p class="result-caption">ориентировочная норма по твоему весу</p>
@@ -333,7 +333,6 @@
             </label>
           </div>
           <div class="goal-body" id="f-body">
-            <p class="muted body-text">Норму ты вводишь сам, мы её не подсказываем.</p>
             <div class="field">
               <label class="field-label" for="f-value">Норма в день, г</label>
               <input class="field-input" type="text" inputmode="numeric" id="f-value" autocomplete="off" aria-describedby="f-value-error">
@@ -353,7 +352,6 @@
             </label>
           </div>
           <div class="goal-body" id="c-body" hidden>
-            <p class="muted body-text">Норму ты вводишь сам, мы её не подсказываем.</p>
             <div class="field">
               <label class="field-label" for="c-value">Норма в день, г</label>
               <input class="field-input" type="text" inputmode="numeric" id="c-value" autocomplete="off" aria-describedby="c-value-error">
