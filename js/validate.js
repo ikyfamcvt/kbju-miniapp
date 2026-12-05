@@ -71,6 +71,9 @@ export const GOAL_LIMITS = {
   grams: { min: 1, max: 1000, unit: 'г' },  // белки, жиры, углеводы
 };
 
+// Одна порция воды, мл
+export const WATER_PORTION = { min: 1, max: 5000 };
+
 export const BODY_LIMITS = {
   height: { min: 100, max: 250 },  // см
   weight: { min: 30, max: 300 },   // кг

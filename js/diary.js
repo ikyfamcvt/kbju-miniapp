@@ -2,7 +2,7 @@
 import { state } from './state.js';
 import { todayKey, addDays, formatDayTitle } from './dates.js';
 import { loadDay, updateDay, emptyDay } from './data.js';
-import { dayTotals } from './calc.js';
+import { dayTotals, waterTotal, progress } from './calc.js';
 import { formatInt, formatDecimal, formatMacros } from './format.js';
 import { showToast, showSaveError } from './toast.js';
 import { haptic } from './telegram.js';
@@ -17,6 +17,8 @@ const els = {
   kcalOf: $('kcal-of'),
   macrosLine: $('macros-line'),
   waterText: $('water-text'),
+  kcalBar: $('kcal-bar'),
+  waterBar: $('water-bar'),
   entries: $('entries'),
   entriesEmpty: $('entries-empty'),
   panelDiary: $('panel-diary'),
@@ -45,17 +47,36 @@ function renderEntry(entry) {
   return item;
 }
 
+// Шкала: заполнение по доле нормы. Нормы нет — шкалы нет (SPEC 4.1).
+// valueText — то, что прочитает экранный диктор, например «1 480 из 2 000 ккал».
+function renderBar(bar, value, goal, valueText) {
+  bar.hidden = !goal;
+  if (!goal) return;
+  const share = progress(value, goal);
+  bar.querySelector('.bar-fill').style.width = `${share * 100}%`;
+  bar.classList.toggle('is-empty', share === 0);
+  bar.classList.toggle('is-full', share >= 1);
+  bar.setAttribute('aria-valuemin', '0');
+  bar.setAttribute('aria-valuemax', '100');
+  bar.setAttribute('aria-valuenow', String(Math.round(share * 100)));
+  bar.setAttribute('aria-valuetext', valueText);
+}
+
 function renderDiary() {
   const totals = dayTotals(state.day.e);
   const kcalGoal = goalValue(state.settings, 'kcal');
   const waterGoal = goalValue(state.settings, 'water');
-  const litres = formatDecimal(state.day.w / 1000);
+  const water = waterTotal(state.day.w);
+  const litres = formatDecimal(water / 1000);
 
-  // Шкалы появятся на этапе 4; пока только текст «из N»
   els.kcalEaten.textContent = formatInt(totals.k);
   els.kcalOf.textContent = kcalGoal ? `из ${formatInt(kcalGoal)} ккал` : 'ккал';
+  renderBar(els.kcalBar, totals.k, kcalGoal, `${formatInt(totals.k)} из ${formatInt(kcalGoal)} ккал`);
   els.macrosLine.textContent = formatMacros(totals, { unit: ' г' });
-  els.waterText.textContent = waterGoal ? `${litres} из ${formatDecimal(waterGoal / 1000)} л` : `${litres} л`;
+
+  const waterText = waterGoal ? `${litres} из ${formatDecimal(waterGoal / 1000)} л` : `${litres} л`;
+  els.waterText.textContent = waterText;
+  renderBar(els.waterBar, water, waterGoal, waterText);
 
   els.entries.replaceChildren(...state.day.e.map(renderEntry));
   els.entriesEmpty.hidden = state.day.e.length > 0;
@@ -79,6 +100,7 @@ function renderMacros() {
 
     field('title').textContent = title;
     field('amount').textContent = goal ? `${eaten} из ${formatInt(goal)} г` : `${eaten} г`;
+    renderBar(field('bar'), totals[key], goal, `${title}: ${eaten} из ${formatInt(goal)} г`);
     // Подпись только у рассчитанной нормы белка
     field('estimate').hidden = !(goal && state.settings.goals[key].calc);
     field('no-goal').hidden = Boolean(goal);
@@ -120,7 +142,7 @@ export async function reloadDay() {
 }
 
 // Применить изменение к дню и обновить экран, если этот день сейчас открыт
-async function changeDay(date, change) {
+export async function changeDay(date, change) {
   const updated = await updateDay(date, change);
   if (state.date === date) {
     state.day = updated;

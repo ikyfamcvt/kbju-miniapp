@@ -2,14 +2,14 @@
 //
 // Короткие имена полей экономят место (у Telegram лимит 4096 символов на значение):
 //   продукт  p_<id>        { n: название, k: ккал, p: белки, f: жиры, c: углеводы } — на 100 г
-//   день     d_ГГГГ-ММ-ДД  { e: [записи], w: вода в мл }
+//   день     d_ГГГГ-ММ-ДД  { e: [записи], w: [порции воды в мл] }
 //   запись                 { i: id, n: название, g: граммы, k, p, f, c } — уже на порцию
 //
 // Запись хранит свою копию значений, поэтому правка или удаление продукта
 // не меняет то, что уже записано в дневник.
 import { storage } from './storage.js';
 
-export const emptyDay = () => ({ e: [], w: 0 });
+export const emptyDay = () => ({ e: [], w: [] });
 
 // Короткий уникальный id: время + немного случайности
 export function newId() {
@@ -41,12 +41,17 @@ export { byName };
 // ---------- Дни ----------
 export async function loadDay(date) {
   const day = await storage.get(`d_${date}`);
-  return day ? { e: day.e ?? [], w: day.w ?? 0 } : emptyDay();
+  if (!day) return emptyDay();
+  // Вода — список порций (чтобы ошибочную можно было отменить).
+  // В старых записях этапов 1–3 вода хранилась одним числом — переводим.
+  let w = day.w ?? [];
+  if (typeof w === 'number') w = w > 0 ? [w] : [];
+  return { e: day.e ?? [], w };
 }
 
 async function saveDay(date, day) {
   // Пустой день не храним: экономим ключи (их всего 1024)
-  if (day.e.length === 0 && day.w === 0) await storage.remove(`d_${date}`);
+  if (day.e.length === 0 && day.w.length === 0) await storage.remove(`d_${date}`);
   else await storage.set(`d_${date}`, day);
 }
 

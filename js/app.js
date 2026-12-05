@@ -9,6 +9,7 @@ import { initDiary, renderMain, reloadDay } from './diary.js';
 import { openAddFood } from './add-food.js';
 import { initOnboarding, openOnboarding } from './onboarding.js';
 import { initGoalEditor, openGoalEditor } from './goal-editor.js';
+import { initWater } from './water.js';
 import { resetTo } from './navigation.js';
 import { showToast } from './toast.js';
 
@@ -26,6 +27,7 @@ function showMain() {
 initDiary({ onAddFood: openAddFood, onSetGoal: openGoalEditor });
 initOnboarding({ onFinish: showMain });
 initGoalEditor({ onSave: renderMain });
+initWater();
 
 async function start() {
   try {

@@ -556,3 +556,97 @@ select.field-input { appearance: auto; }
   font-weight: 600;
   line-height: 1.4;
 }
+
+/* ===================== Шкалы ===================== */
+.bar {
+  position: relative;
+  height: 36px;
+  border-radius: 18px;
+  overflow: hidden; /* скругляет и заливку, и волну */
+}
+
+.bar-green { background: var(--green-track); }
+.bar-blue { background: var(--blue-track); }
+
+.bar-fill {
+  position: relative;
+  height: 100%;
+  width: 0;
+  transition: width 0.4s ease;
+}
+
+.bar-green .bar-fill { background: var(--green); }
+.bar-blue .bar-fill { background: var(--blue); }
+
+/* Волна у границы заполнения воды: волнистый край, который непрерывно бежит вниз.
+   Форма волны задана маской (SVG), цвет — переменной, поэтому работает в обеих темах. */
+.wave {
+  position: absolute;
+  top: -18px;
+  left: calc(100% - 5px);
+  width: 10px;
+  height: calc(100% + 36px);
+  background: var(--blue);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 18'%3E%3Cpath d='M0 0H5Q10 4.5 5 9T5 18H0Z'/%3E%3C/svg%3E") 0 0 / 10px 18px repeat-y;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 18'%3E%3Cpath d='M0 0H5Q10 4.5 5 9T5 18H0Z'/%3E%3C/svg%3E") 0 0 / 10px 18px repeat-y;
+  animation: wave-move 1.6s linear infinite;
+}
+
+@keyframes wave-move {
+  to { transform: translateY(18px); }
+}
+
+/* Пустая или полная шкала — волны нет */
+.bar.is-empty .wave,
+.bar.is-full .wave { display: none; }
+
+/* Пузырьки при 100 %: изредка медленно поднимаются */
+.bubble {
+  position: absolute;
+  bottom: -8px;
+  display: none;
+  border-radius: 50%;
+  background: #FFFFFF;
+  opacity: 0;
+}
+
+.bar.is-full .bubble {
+  display: block;
+  animation: bubble-rise var(--duration) ease-in var(--delay) infinite;
+}
+
+.bubble:nth-of-type(1) { left: 14%; width: 6px; height: 6px; --duration: 9s; --delay: 0s; }
+.bubble:nth-of-type(2) { left: 37%; width: 8px; height: 8px; --duration: 11s; --delay: 2.6s; }
+.bubble:nth-of-type(3) { left: 61%; width: 5px; height: 5px; --duration: 8s; --delay: 5.1s; }
+.bubble:nth-of-type(4) { left: 83%; width: 7px; height: 7px; --duration: 10s; --delay: 1.3s; }
+
+@keyframes bubble-rise {
+  0% { transform: translateY(0); opacity: 0; }
+  5% { opacity: 0.6; }
+  40% { transform: translateY(-50px); opacity: 0.6; }
+  41%, 100% { transform: translateY(-50px); opacity: 0; }
+}
+
+/* Если в системе включено «Уменьшение движения» — без анимаций */
+@media (prefers-reduced-motion: reduce) {
+  .bar-fill { transition: none; }
+  .wave { animation: none; }
+  .bar.is-full .bubble { display: none; }
+}
+
+/* ===================== Кнопки воды ===================== */
+.water-buttons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+.water-btn {
+  min-height: 48px;
+  border: none;
+  border-radius: 12px;
+  background: var(--water-btn-bg);
+  color: var(--water-btn-text);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.water-btn-wide { width: 100%; }
+
+.text-btn-small { font-size: 14px; margin: -4px 0 -8px; }

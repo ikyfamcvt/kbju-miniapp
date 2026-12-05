@@ -30,6 +30,18 @@ export function dayTotals(entries) {
   return { k: sum.k, p: round1(sum.p), f: round1(sum.f), c: round1(sum.c) };
 }
 
+// Сколько всего воды выпито за день, мл (вода хранится списком порций)
+export function waterTotal(portions) {
+  return portions.reduce((sum, ml) => sum + ml, 0);
+}
+
+// Доля выполнения нормы для шкалы: от 0 до 1.
+// Перебор нормы — шкала просто заполнена до конца (SPEC 4.1).
+export function progress(value, goal) {
+  if (!goal || goal <= 0) return 0;
+  return Math.min(Math.max(value / goal, 0), 1);
+}
+
 // =====================================================================
 // Нормы (SPEC.md, раздел 6).
 // ⚠️ ВСЁ, ЧТО ПОМЕЧЕНО «СВЕРИТЬ», АВТОР ПРОВЕРЯЕТ ПО ИСТОЧНИКУ.

@@ -32,6 +32,9 @@
             <span class="big-number" id="kcal-eaten">0</span>
             <span class="muted" id="kcal-of">ккал</span>
           </p>
+          <div class="bar bar-green" id="kcal-bar" role="progressbar" aria-label="Калории" hidden>
+            <div class="bar-fill"></div>
+          </div>
           <p class="muted small-text" id="macros-line">Б 0 г · Ж 0 г · У 0 г</p>
         </article>
 
@@ -40,6 +43,20 @@
             <h2 class="card-title">Вода</h2>
             <span class="muted" id="water-text">0 л</span>
           </div>
+          <!-- Синяя шкала: волна у края заполнения, пузырьки при 100 % -->
+          <div class="bar bar-blue" id="water-bar" role="progressbar" aria-label="Вода" hidden>
+            <div class="bar-fill"><span class="wave" aria-hidden="true"></span></div>
+            <span class="bubble" aria-hidden="true"></span>
+            <span class="bubble" aria-hidden="true"></span>
+            <span class="bubble" aria-hidden="true"></span>
+            <span class="bubble" aria-hidden="true"></span>
+          </div>
+          <div class="water-buttons">
+            <button type="button" class="water-btn" data-ml="200">+200 мл</button>
+            <button type="button" class="water-btn" data-ml="300">+300 мл</button>
+            <button type="button" class="water-btn" data-ml="500">+500 мл</button>
+          </div>
+          <button type="button" class="text-btn text-btn-small" id="water-more">Своё количество или отмена</button>
         </article>
 
         <h2 class="section-title">Записи</h2>
@@ -366,6 +383,33 @@
     </main>
   </div>
 
+  <!-- ================= Экран «Вода»: своё количество и отмена ================= -->
+  <div class="screen" id="screen-water" hidden>
+    <header class="screen-head">
+      <button type="button" class="icon-btn back-btn" aria-label="Назад">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <h1 class="screen-title">Вода</h1>
+    </header>
+
+    <main class="content">
+      <div class="panel">
+        <form class="card" id="water-form" novalidate>
+          <div class="field">
+            <label class="field-label" for="water-ml">Сколько выпил, мл</label>
+            <input class="field-input" type="text" inputmode="numeric" id="water-ml" autocomplete="off" enterkeyhint="done" aria-describedby="water-ml-error">
+            <p class="field-error" id="water-ml-error" hidden></p>
+          </div>
+          <button type="submit" class="water-btn water-btn-wide">Добавить</button>
+        </form>
+
+        <h2 class="section-title" id="water-list-title">Выпито за день</h2>
+        <ul class="entries" id="water-list"></ul>
+        <p class="muted empty-text" id="water-empty">Пока ничего. Добавь воду кнопками или здесь.</p>
+      </div>
+    </main>
+  </div>
+
   <!-- ================= Задать норму (кнопка на вкладке «БЖУ») ================= -->
   <div class="screen" id="screen-goal" hidden>
     <header class="screen-head">
@@ -400,6 +444,9 @@
         <h2 class="card-title" data-field="title"></h2>
         <span class="muted" data-field="amount"></span>
       </div>
+      <div class="bar bar-green" data-field="bar" role="progressbar" hidden>
+        <div class="bar-fill"></div>
+      </div>
       <p class="muted small-text" data-field="estimate" hidden>ориентировочная норма</p>
       <p class="muted body-text" data-field="no-goal">Норма не задана. Шкала появится, когда ты её введёшь.</p>
       <button type="button" class="outline-btn" data-field="set-goal">Задать норму</button>
@@ -429,6 +476,16 @@
       </button>
       <button type="button" class="icon-btn product-edit" data-field="edit">
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </li>
+  </template>
+
+  <!-- Порция воды на экране «Вода» -->
+  <template id="water-item-tpl">
+    <li class="entry">
+      <div class="entry-text"><p class="entry-name" data-field="amount"></p></div>
+      <button type="button" class="icon-btn entry-delete" data-field="delete">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
     </li>
   </template>
