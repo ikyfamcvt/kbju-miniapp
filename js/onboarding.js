@@ -138,14 +138,22 @@ function currentWeight() {
   return check.ok ? check.value : null;
 }
 
+// Норму белка вводят вручную: выбрали «Ввести самому» или нажали «Изменить»
+function proteinManual() {
+  return proteinEdited || (knownWeight === null && checkedValue('p-mode') === 'manual');
+}
+
 function updateStep2() {
   for (const key of ['p', 'f', 'c']) $(`${key}-body`).hidden = !$(`${key}-on`).checked;
 
   const weight = currentWeight();
-  $('p-weight-field').hidden = knownWeight !== null || proteinEdited;
-  $('p-result').hidden = weight === null || proteinEdited;
-  $('p-manual-btn').hidden = weight !== null || proteinEdited;
-  $('p-manual').hidden = !proteinEdited;
+  const manual = proteinManual();
+  const askMode = knownWeight === null; // веса с шага 1 нет — даём выбор
+
+  $('p-ask').hidden = !askMode;
+  $('p-weight-field').hidden = !askMode || checkedValue('p-mode') !== 'calc';
+  $('p-result').hidden = weight === null || manual;
+  $('p-manual').hidden = !manual;
   if (weight !== null) $('p-result-value').textContent = `≈ ${formatInt(proteinNorm(weight))} г в день`;
 }
 
@@ -160,7 +168,7 @@ async function submitStep2() {
 
   goals.p = offGoal;
   if ($('p-on').checked) {
-    if (proteinEdited) {
+    if (proteinManual()) {
       if (!isEmpty('p-value')) {
         const check = validateGoal($('p-value').value, 'grams');
         if (check.ok) goals.p = { on: true, value: check.value, calc: false };
@@ -286,14 +294,18 @@ export function initOnboarding({ onFinish }) {
   // Шаг 2
   const onb2 = $('onb2-form');
   onb2.addEventListener('change', updateStep2);
-  $('p-weight').addEventListener('input', updateStep2);
+  $('p-weight').addEventListener('input', () => {
+    proteinEdited = false; // вес поменялся — снова показываем расчёт
+    updateStep2();
+  });
+  for (const radio of document.querySelectorAll('input[name="p-mode"]')) {
+    radio.addEventListener('change', () => {
+      proteinEdited = false;
+      updateStep2();
+    });
+  }
   $('p-edit').addEventListener('click', () => {
     $('p-value').value = String(proteinNorm(currentWeight()));
-    proteinEdited = true;
-    updateStep2();
-    $('p-value').focus();
-  });
-  $('p-manual-btn').addEventListener('click', () => {
     proteinEdited = true;
     updateStep2();
     $('p-value').focus();

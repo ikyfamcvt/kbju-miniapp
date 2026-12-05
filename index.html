@@ -327,11 +327,27 @@
           <div class="goal-body" id="p-body">
             <p class="muted body-text">Зелёная шкала покажет, сколько белка ты съел за день.</p>
 
-            <!-- Вес спрашиваем здесь, только если его не было на шаге 1 -->
-            <div class="field" id="p-weight-field" hidden>
-              <label class="field-label" for="p-weight">Вес, кг (для расчёта, не сохраняем)</label>
-              <input class="field-input" type="text" inputmode="decimal" id="p-weight" autocomplete="off" aria-describedby="p-weight-error">
-              <p class="field-error" id="p-weight-error" hidden></p>
+            <!-- Выбор «Рассчитать / Ввести самому» — только если веса не было на шаге 1 -->
+            <div class="stack" id="p-ask" hidden>
+              <div class="choices" role="radiogroup" aria-label="Как задать норму белка">
+                <label class="choice">
+                  <input type="radio" name="p-mode" value="calc" checked>
+                  <span class="choice-title">Рассчитать</span>
+                  <span class="choice-text">Введи вес, и мы подскажем ориентир.</span>
+                </label>
+                <label class="choice">
+                  <input type="radio" name="p-mode" value="manual">
+                  <span class="choice-title">Ввести самому</span>
+                  <span class="choice-text">Если уже знаешь свою норму, просто укажи её.</span>
+                </label>
+              </div>
+
+              <div class="field" id="p-weight-field">
+                <label class="field-label" for="p-weight">Вес, кг</label>
+                <input class="field-input" type="text" inputmode="decimal" id="p-weight" autocomplete="off" aria-describedby="p-weight-error">
+                <p class="field-error" id="p-weight-error" hidden></p>
+                <p class="muted note">Вес нужен только для расчёта, мы его не сохраняем.</p>
+              </div>
             </div>
 
             <div class="result-box result-row" id="p-result" hidden>
@@ -341,7 +357,6 @@
               </div>
               <button type="button" class="link-btn" id="p-edit">Изменить</button>
             </div>
-            <button type="button" class="link-btn link-btn-left" id="p-manual-btn" hidden>Ввести норму самому</button>
 
             <div class="field" id="p-manual" hidden>
               <label class="field-label" for="p-value">Норма в день, г</label>
