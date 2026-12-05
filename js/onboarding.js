@@ -2,7 +2,7 @@
 // Пол, возраст, рост, вес и активность живут только в полях формы:
 // мы считаем по ним норму и сохраняем лишь саму норму.
 import { state } from './state.js';
-import { saveSettings, defaultSettings } from './settings.js';
+import { saveSettings } from './settings.js';
 import { kcalNorm, proteinNorm, ACTIVITY_LEVELS, CALC_AGE } from './calc.js';
 import { validateGoal, validateRange, BODY_LIMITS } from './validate.js';
 import { formatInt } from './format.js';
@@ -204,9 +204,14 @@ async function finish(settings) {
   onDone();
 }
 
-// «Пропустить»: все цели выключены
-function skip() {
-  finish({ ...defaultSettings(), onboarded: true });
+// «Пропустить» на шаге 1 (решение автора): калории и вода выключены,
+// переходим к шагу 2, чтобы человек всё равно увидел белок, жиры и углеводы.
+function skipStep1() {
+  draft = { kcal: { on: false, value: null }, water: { on: false, value: null } };
+  knownWeight = null; // калории не считали — веса для белка нет
+  proteinEdited = false;
+  updateStep2();
+  openScreen('screen-onb2');
 }
 
 function resetForms() {
@@ -276,7 +281,7 @@ export function initOnboarding({ onFinish }) {
     event.preventDefault();
     submitStep1();
   });
-  $('onb-skip').addEventListener('click', skip);
+  $('onb-skip').addEventListener('click', skipStep1);
 
   // Шаг 2
   const onb2 = $('onb2-form');
