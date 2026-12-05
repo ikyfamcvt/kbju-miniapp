@@ -12,7 +12,8 @@
 
 import { webApp, insideTelegram } from './telegram.js';
 
-// Ограничения Telegram Cloud Storage (по документации, сверить при этапе 5).
+// Ограничения Telegram Cloud Storage. Сверено с core.telegram.org/bots/webapps 5.12.2026:
+// до 1024 ключей на пользователя, ключ 1–128 символов (A-Z a-z 0-9 _ -), значение до 4096 символов.
 export const LIMITS = {
   maxKeys: 1024,
   maxValueLength: 4096,
