@@ -10,7 +10,8 @@
   <script type="module" src="js/app.js"></script>
 </head>
 <body>
-  <div class="app">
+  <!-- ================= Главный экран: вкладки «Дневник» и «БЖУ» ================= -->
+  <div class="screen" id="screen-main">
     <!-- Шапка с датой: общая для обеих вкладок -->
     <header class="date-bar">
       <button type="button" class="icon-btn" id="prev-day" aria-label="Предыдущий день">
@@ -48,7 +49,7 @@
 
       <!-- Вкладка «БЖУ» -->
       <section class="panel" id="panel-macros" role="tabpanel" aria-labelledby="tab-macros" hidden>
-        <!-- Карточки создаются в app.js по шаблону ниже -->
+        <!-- Карточки создаются в diary.js по шаблону ниже -->
       </section>
     </main>
 
@@ -68,16 +69,156 @@
     </footer>
   </div>
 
-  <!-- Шаблон карточки на вкладке «БЖУ» -->
+  <!-- ================= Экран «Добавить еду»: поиск по своим продуктам ================= -->
+  <div class="screen" id="screen-add" hidden>
+    <header class="screen-head">
+      <button type="button" class="icon-btn back-btn" aria-label="Назад">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <h1 class="screen-title">Добавить еду</h1>
+    </header>
+
+    <main class="content">
+      <div class="panel">
+        <label class="visually-hidden" for="product-search">Поиск продукта</label>
+        <input class="field-input" type="search" id="product-search" placeholder="Найти продукт" autocomplete="off" enterkeyhint="search">
+
+        <ul class="product-list" id="product-list"></ul>
+        <p class="muted empty-text" id="products-empty" hidden></p>
+      </div>
+    </main>
+
+    <footer class="bottom bottom-safe">
+      <button type="button" class="main-btn" id="new-product">Новый продукт</button>
+    </footer>
+  </div>
+
+  <!-- ================= Экран «Сколько граммов» ================= -->
+  <div class="screen" id="screen-portion" hidden>
+    <header class="screen-head">
+      <button type="button" class="icon-btn back-btn" aria-label="Назад">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <h1 class="screen-title" id="portion-title"></h1>
+    </header>
+
+    <main class="content">
+      <form class="panel" id="portion-form" novalidate>
+        <p class="muted small-text" id="portion-per100"></p>
+
+        <div class="field">
+          <label class="field-label" for="portion-grams">Граммы</label>
+          <input class="field-input" type="text" inputmode="decimal" id="portion-grams" autocomplete="off" enterkeyhint="done">
+        </div>
+
+        <div class="chips" role="group" aria-label="Быстрый выбор граммов">
+          <button type="button" class="chip" data-grams="50">50 г</button>
+          <button type="button" class="chip" data-grams="100">100 г</button>
+          <button type="button" class="chip" data-grams="150">150 г</button>
+          <button type="button" class="chip" data-grams="200">200 г</button>
+        </div>
+
+        <div class="result-box" aria-live="polite">
+          <p class="result-kcal" id="portion-kcal">0 ккал</p>
+          <p class="small-text" id="portion-macros">Б 0 · Ж 0 · У 0</p>
+        </div>
+
+        <p class="error-text" id="portion-error" role="alert" hidden></p>
+      </form>
+    </main>
+
+    <footer class="bottom bottom-safe">
+      <button type="submit" form="portion-form" class="main-btn">Добавить</button>
+    </footer>
+  </div>
+
+  <!-- ================= Экран «Новый продукт» / «Изменить продукт» ================= -->
+  <div class="screen" id="screen-product" hidden>
+    <header class="screen-head">
+      <button type="button" class="icon-btn back-btn" aria-label="Назад">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <h1 class="screen-title" id="product-form-title">Новый продукт</h1>
+    </header>
+
+    <main class="content">
+      <form class="panel" id="product-form" novalidate>
+        <div class="field">
+          <label class="field-label" for="pf-name">Название</label>
+          <input class="field-input" type="text" id="pf-name" name="name" maxlength="60" autocomplete="off" enterkeyhint="next">
+        </div>
+
+        <p class="field-label">На 100 г продукта</p>
+        <div class="field-grid">
+          <div class="field">
+            <label class="field-label" for="pf-k">Калории, ккал</label>
+            <input class="field-input" type="text" inputmode="decimal" id="pf-k" name="k" autocomplete="off">
+          </div>
+          <div class="field">
+            <label class="field-label" for="pf-p">Белки, г</label>
+            <input class="field-input" type="text" inputmode="decimal" id="pf-p" name="p" autocomplete="off">
+          </div>
+          <div class="field">
+            <label class="field-label" for="pf-f">Жиры, г</label>
+            <input class="field-input" type="text" inputmode="decimal" id="pf-f" name="f" autocomplete="off">
+          </div>
+          <div class="field">
+            <label class="field-label" for="pf-c">Углеводы, г</label>
+            <input class="field-input" type="text" inputmode="decimal" id="pf-c" name="c" autocomplete="off">
+          </div>
+        </div>
+
+        <p class="muted small-text">Значения обычно есть на упаковке.</p>
+        <p class="error-text" id="product-error" role="alert" hidden></p>
+
+        <button type="button" class="outline-btn" id="delete-product" hidden>Удалить продукт</button>
+      </form>
+    </main>
+
+    <footer class="bottom bottom-safe">
+      <button type="submit" form="product-form" class="main-btn">Сохранить</button>
+    </footer>
+  </div>
+
+  <!-- ================= Шаблоны ================= -->
+
+  <!-- Карточка на вкладке «БЖУ» -->
   <template id="macro-card-tpl">
     <article class="card">
       <div class="card-head">
         <h2 class="card-title" data-field="title"></h2>
         <span class="muted" data-field="amount"></span>
       </div>
-      <p class="muted body-text" data-field="note">Норма не задана. Шкала появится, когда ты её введёшь.</p>
+      <p class="muted body-text">Норма не задана. Шкала появится, когда ты её введёшь.</p>
       <button type="button" class="outline-btn" data-field="set-goal">Задать норму</button>
     </article>
+  </template>
+
+  <!-- Запись в дневнике -->
+  <template id="entry-tpl">
+    <li class="entry">
+      <div class="entry-text">
+        <p class="entry-name"><span data-field="name"></span> · <span class="nowrap" data-field="grams"></span></p>
+        <p class="entry-macros muted" data-field="macros"></p>
+      </div>
+      <p class="entry-kcal" data-field="kcal"></p>
+      <button type="button" class="icon-btn entry-delete" data-field="delete">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </li>
+  </template>
+
+  <!-- Продукт в списке поиска -->
+  <template id="product-tpl">
+    <li class="product-item">
+      <button type="button" class="product-pick" data-field="pick">
+        <span class="product-name" data-field="name"></span>
+        <span class="muted small-text" data-field="info"></span>
+      </button>
+      <button type="button" class="icon-btn product-edit" data-field="edit">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </li>
   </template>
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>

@@ -10,6 +10,8 @@
 //   p_<id>          — один продукт
 //   d_ГГГГ-ММ-ДД    — один день: записи и выпитая вода
 
+import { webApp, insideTelegram } from './telegram.js';
+
 // Ограничения Telegram Cloud Storage (по документации, сверить при этапе 5).
 export const LIMITS = {
   maxKeys: 1024,
@@ -22,6 +24,15 @@ const KEY_PATTERN = /^[A-Za-z0-9_-]+$/;
 function checkKey(key) {
   if (typeof key !== 'string' || key.length === 0 || key.length > LIMITS.maxKeyLength || !KEY_PATTERN.test(key)) {
     throw new Error(`Недопустимый ключ хранилища: "${key}"`);
+  }
+}
+
+// Ошибка «значение не помещается». У неё есть code, чтобы показать понятный текст.
+function checkLength(key, text) {
+  if (text.length > LIMITS.maxValueLength) {
+    const error = new Error(`Значение для "${key}" слишком длинное: ${text.length} символов`);
+    error.code = 'too_long';
+    throw error;
   }
 }
 
@@ -61,9 +72,7 @@ function createCloudStorage(cloud) {
     async set(key, value) {
       checkKey(key);
       const text = JSON.stringify(value);
-      if (text.length > LIMITS.maxValueLength) {
-        throw new Error(`Значение для "${key}" слишком длинное: ${text.length} символов`);
-      }
+      checkLength(key, text);
       await call('setItem', key, text);
     },
     async remove(key) {
@@ -95,10 +104,8 @@ function createLocalStorage() {
     async set(key, value) {
       checkKey(key);
       const text = JSON.stringify(value);
-      // Те же проверки, что в Telegram, чтобы ошибки ловились ещё в браузере
-      if (text.length > LIMITS.maxValueLength) {
-        throw new Error(`Значение для "${key}" слишком длинное: ${text.length} символов`);
-      }
+      // Та же проверка, что в Telegram, чтобы ошибка ловилась ещё в браузере
+      checkLength(key, text);
       localStorage.setItem(PREFIX + key, text);
     },
     async remove(key) {
@@ -118,12 +125,7 @@ function createLocalStorage() {
 
 // ---------- Выбор реализации ----------
 // Cloud Storage есть, только если приложение реально открыто внутри Telegram
-// (initData не пустая) и версия Telegram его поддерживает.
-function isInsideTelegram() {
-  const webApp = window.Telegram?.WebApp;
-  return Boolean(webApp && webApp.initData && webApp.CloudStorage && webApp.isVersionAtLeast?.('6.9'));
-}
+// и версия Telegram его поддерживает.
+const cloudAvailable = insideTelegram && webApp.CloudStorage && webApp.isVersionAtLeast?.('6.9');
 
-export const storage = isInsideTelegram()
-  ? createCloudStorage(window.Telegram.WebApp.CloudStorage)
-  : createLocalStorage();
+export const storage = cloudAvailable ? createCloudStorage(webApp.CloudStorage) : createLocalStorage();

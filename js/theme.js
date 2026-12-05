@@ -1,8 +1,7 @@
 // Светлая или тёмная тема.
 // Внутри Telegram берём тему из Telegram, в обычном браузере — из настроек системы.
+import { webApp, insideTelegram } from './telegram.js';
 
-const webApp = window.Telegram?.WebApp;
-const insideTelegram = Boolean(webApp && webApp.initData);
 const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
 
 function currentScheme() {
