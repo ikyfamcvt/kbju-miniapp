@@ -19,6 +19,7 @@ const els = {
   waterText: $('water-text'),
   kcalBar: $('kcal-bar'),
   waterBar: $('water-bar'),
+  waterCard: $('water-card'),
   entries: $('entries'),
   entriesEmpty: $('entries-empty'),
   panelDiary: $('panel-diary'),
@@ -74,9 +75,13 @@ function renderDiary() {
   renderBar(els.kcalBar, totals.k, kcalGoal, `${formatInt(totals.k)} из ${formatInt(kcalGoal)} ккал`);
   els.macrosLine.textContent = formatMacros(totals, { unit: ' г' });
 
-  const waterText = waterGoal ? `${litres} из ${formatDecimal(waterGoal / 1000)} л` : `${litres} л`;
-  els.waterText.textContent = waterText;
-  renderBar(els.waterBar, water, waterGoal, waterText);
+  // Шкала воды выключена — прячем всю карточку вместе с кнопками (решение автора)
+  els.waterCard.hidden = !waterGoal;
+  if (waterGoal) {
+    const waterText = `${litres} из ${formatDecimal(waterGoal / 1000)} л`;
+    els.waterText.textContent = waterText;
+    renderBar(els.waterBar, water, waterGoal, waterText);
+  }
 
   els.entries.replaceChildren(...state.day.e.map(renderEntry));
   els.entriesEmpty.hidden = state.day.e.length > 0;
