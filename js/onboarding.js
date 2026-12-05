@@ -99,10 +99,14 @@ function updateStep2() {
   if (body) $('p-result-value').textContent = `≈ ${formatInt(proteinNorm(body.weight))} г в день`;
 }
 
-// Цель, введённая вручную. Пустое поле — цель выключена (решение автора).
+// Цель, введённая вручную (шкала включена). Пустое поле — ошибка: иначе шкала
+// молча пропала бы, хотя переключатель включён (решение автора).
 // kind — 'kcal' | 'water' | 'grams'. При ошибке пишет её в errors.
 function manualGoal(id, kind, errors) {
-  if (isEmpty(id)) return { on: false, value: null };
+  if (isEmpty(id)) {
+    errors[id] = 'Введи норму или выключи шкалу';
+    return { on: false, value: null };
+  }
   const check = validateGoal($(id).value, kind);
   if (check.ok) return { on: true, value: check.value };
   errors[id] = check.error;
