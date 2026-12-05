@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>КБЖУ</title>
+  <!-- Скрипт Telegram: даёт объект window.Telegram.WebApp -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <div class="app">
+    <!-- Шапка с датой: общая для обеих вкладок -->
+    <header class="date-bar">
+      <button type="button" class="icon-btn" id="prev-day" aria-label="Предыдущий день">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <h1 class="date-title" id="date-title" aria-live="polite">Сегодня</h1>
+      <button type="button" class="icon-btn" id="next-day" aria-label="Следующий день">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </header>
+
+    <main class="content">
+      <!-- Вкладка «Дневник» -->
+      <section class="panel" id="panel-diary" role="tabpanel" aria-labelledby="tab-diary">
+        <article class="card">
+          <h2 class="card-title">Калории</h2>
+          <p class="big-line">
+            <span class="big-number" id="kcal-eaten">0</span>
+            <span class="muted" id="kcal-of">ккал</span>
+          </p>
+          <p class="muted small-text" id="macros-line">Б 0 г · Ж 0 г · У 0 г</p>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <h2 class="card-title">Вода</h2>
+            <span class="muted" id="water-text">0 л</span>
+          </div>
+        </article>
+
+        <h2 class="section-title">Записи</h2>
+        <ul class="entries" id="entries"></ul>
+        <p class="muted empty-text" id="entries-empty">Пока пусто. Нажми «Добавить еду».</p>
+      </section>
+
+      <!-- Вкладка «БЖУ» -->
+      <section class="panel" id="panel-macros" role="tabpanel" aria-labelledby="tab-macros" hidden>
+        <!-- Карточки создаются в app.js по шаблону ниже -->
+      </section>
+    </main>
+
+    <footer class="bottom">
+      <button type="button" class="main-btn" id="add-food">Добавить еду</button>
+
+      <nav class="tabs" role="tablist" aria-label="Разделы">
+        <button type="button" class="tab" id="tab-diary" role="tab" aria-controls="panel-diary" aria-selected="true" data-tab="diary">
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <span>Дневник</span>
+        </button>
+        <button type="button" class="tab" id="tab-macros" role="tab" aria-controls="panel-macros" aria-selected="false" data-tab="macros">
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M11 4a8 8 0 1 0 8 9h-8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M14 3v7h7a7 7 0 0 0-7-7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+          <span>БЖУ</span>
+        </button>
+      </nav>
+    </footer>
+  </div>
+
+  <!-- Шаблон карточки на вкладке «БЖУ» -->
+  <template id="macro-card-tpl">
+    <article class="card">
+      <div class="card-head">
+        <h2 class="card-title" data-field="title"></h2>
+        <span class="muted" data-field="amount"></span>
+      </div>
+      <p class="muted body-text" data-field="note">Норма не задана. Шкала появится, когда ты её введёшь.</p>
+      <button type="button" class="outline-btn" data-field="set-goal">Задать норму</button>
+    </article>
+  </template>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

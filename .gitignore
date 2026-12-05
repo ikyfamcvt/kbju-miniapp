@@ -1,0 +1,16 @@
+# Системные файлы macOS
+.DS_Store
+
+# Секреты: токены, ключи, пароли никогда не коммитим
+.env
+.env.*
+*.key
+*.pem
+secrets*
+
+# Редакторы
+.vscode/
+.idea/
+
+# Локальные настройки Claude
+.claude/settings.local.json
