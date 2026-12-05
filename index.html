@@ -185,14 +185,68 @@
     </footer>
   </div>
 
-  <!-- ================= Первый вход, шаг 1: калории и вода ================= -->
+  <!-- ================= Первый вход, шаг 1: данные о себе (для расчёта) ================= -->
   <div class="screen" id="screen-onb1" hidden>
     <main class="content">
       <form class="onb" id="onb1-form" novalidate>
         <div class="steps" aria-hidden="true"><span class="done"></span><span></span></div>
         <p class="muted small-text">Шаг 1 из 2</p>
-        <h1 class="onb-title">Настроим цели?</h1>
-        <p class="muted body-text">Это необязательно: приложением можно пользоваться и без шкал. Всё можно изменить позже.</p>
+        <h1 class="onb-title">Расскажи о себе</h1>
+        <p class="muted body-text">Это необязательно. По этим данным мы подскажем ориентир для калорий и белка. Всё можно изменить позже.</p>
+
+        <section class="card stack">
+          <fieldset class="fieldset">
+            <legend class="field-label">Пол</legend>
+            <div class="choices">
+              <label class="choice choice-row"><input type="radio" name="sex" value="female"><span class="choice-title">Женский</span></label>
+              <label class="choice choice-row"><input type="radio" name="sex" value="male"><span class="choice-title">Мужской</span></label>
+            </div>
+            <p class="field-error" id="sex-error" hidden></p>
+          </fieldset>
+
+          <div class="field-row3">
+            <div class="field">
+              <label class="field-label" for="body-age">Возраст</label>
+              <input class="field-input" type="text" inputmode="numeric" id="body-age" autocomplete="off" aria-describedby="body-age-error">
+              <p class="field-error" id="body-age-error" hidden></p>
+            </div>
+            <div class="field">
+              <label class="field-label" for="body-height">Рост, см</label>
+              <input class="field-input" type="text" inputmode="decimal" id="body-height" autocomplete="off" aria-describedby="body-height-error">
+              <p class="field-error" id="body-height-error" hidden></p>
+            </div>
+            <div class="field">
+              <label class="field-label" for="body-weight">Вес, кг</label>
+              <input class="field-input" type="text" inputmode="decimal" id="body-weight" autocomplete="off" aria-describedby="body-weight-error">
+              <p class="field-error" id="body-weight-error" hidden></p>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="body-activity">Активность</label>
+            <select class="field-input" id="body-activity" aria-describedby="body-activity-error">
+              <option value="" selected disabled>Выбери уровень</option>
+            </select>
+            <p class="field-error" id="body-activity-error" hidden></p>
+          </div>
+
+          <p class="muted note">Эти данные нужны только для расчёта, мы их не сохраняем.</p>
+        </section>
+
+        <button type="submit" class="main-btn main-btn-wide">Дальше</button>
+        <button type="button" class="text-btn" id="onb-skip">Пропустить</button>
+      </form>
+    </main>
+  </div>
+
+  <!-- ================= Первый вход, шаг 2: какие шкалы включить ================= -->
+  <div class="screen" id="screen-onb2" hidden>
+    <main class="content">
+      <form class="onb" id="onb2-form" novalidate>
+        <div class="steps" aria-hidden="true"><span class="done"></span><span class="done"></span></div>
+        <p class="muted small-text">Шаг 2 из 2</p>
+        <h1 class="onb-title">Какие шкалы включить?</h1>
+        <p class="muted body-text">Съеденное мы считаем в любом случае, а нормы нужны только для шкал. Если оставить поле пустым, шкалы не будет.</p>
 
         <!-- Калории -->
         <section class="card goal">
@@ -204,74 +258,16 @@
               <span class="switch-track" aria-hidden="true"></span>
             </label>
           </div>
-
           <div class="goal-body" id="kcal-body">
             <p class="muted body-text">Зелёная шкала покажет, сколько калорий ты съел за день.</p>
-
-            <div class="choices" role="radiogroup" aria-label="Как задать норму калорий">
-              <label class="choice">
-                <input type="radio" name="kcal-mode" value="calc" checked>
-                <span class="choice-title">Рассчитать</span>
-                <span class="choice-text">Введи свои данные, и мы подскажем ориентир.</span>
-              </label>
-              <label class="choice">
-                <input type="radio" name="kcal-mode" value="manual">
-                <span class="choice-title">Ввести самому</span>
-                <span class="choice-text">Если уже знаешь свою норму, просто укажи её.</span>
-              </label>
+            <div class="result-box result-row" id="kcal-result" hidden>
+              <div>
+                <p class="result-caption">ориентировочная норма</p>
+                <p class="result-value" id="kcal-result-value"></p>
+              </div>
+              <button type="button" class="link-btn" id="kcal-edit">Изменить</button>
             </div>
-
-            <!-- Данные для расчёта: нигде не сохраняются -->
-            <div class="stack" id="kcal-calc">
-              <fieldset class="fieldset">
-                <legend class="field-label">Пол</legend>
-                <div class="choices">
-                  <label class="choice choice-row"><input type="radio" name="sex" value="female"><span class="choice-title">Женский</span></label>
-                  <label class="choice choice-row"><input type="radio" name="sex" value="male"><span class="choice-title">Мужской</span></label>
-                </div>
-                <p class="field-error" id="sex-error" hidden></p>
-              </fieldset>
-
-              <div class="field-row3">
-                <div class="field">
-                  <label class="field-label" for="body-age">Возраст</label>
-                  <input class="field-input" type="text" inputmode="numeric" id="body-age" autocomplete="off" aria-describedby="body-age-error">
-                  <p class="field-error" id="body-age-error" hidden></p>
-                </div>
-                <div class="field">
-                  <label class="field-label" for="body-height">Рост, см</label>
-                  <input class="field-input" type="text" inputmode="decimal" id="body-height" autocomplete="off" aria-describedby="body-height-error">
-                  <p class="field-error" id="body-height-error" hidden></p>
-                </div>
-                <div class="field">
-                  <label class="field-label" for="body-weight">Вес, кг</label>
-                  <input class="field-input" type="text" inputmode="decimal" id="body-weight" autocomplete="off" aria-describedby="body-weight-error">
-                  <p class="field-error" id="body-weight-error" hidden></p>
-                </div>
-              </div>
-
-              <div class="field">
-                <label class="field-label" for="body-activity">Активность</label>
-                <select class="field-input" id="body-activity" aria-describedby="body-activity-error">
-                  <option value="" selected disabled>Выбери уровень</option>
-                </select>
-                <p class="field-error" id="body-activity-error" hidden></p>
-              </div>
-
-              <p class="muted note">Эти данные нужны только для расчёта, мы их не сохраняем.</p>
-
-              <div class="result-box result-row" id="kcal-result" hidden>
-                <div>
-                  <p class="result-caption">ориентировочная норма</p>
-                  <p class="result-value" id="kcal-result-value"></p>
-                </div>
-                <button type="button" class="link-btn" id="kcal-edit">Изменить</button>
-              </div>
-              <p class="muted small-text" id="kcal-result-hint">Заполни данные выше, и здесь появится ориентир.</p>
-            </div>
-
-            <!-- Норма вручную (режим «Ввести самому» или после «Изменить») -->
-            <div class="field" id="kcal-manual" hidden>
+            <div class="field" id="kcal-manual">
               <label class="field-label" for="kcal-value">Норма в день, ккал</label>
               <input class="field-input" type="text" inputmode="numeric" id="kcal-value" autocomplete="off" aria-describedby="kcal-value-error">
               <p class="field-error" id="kcal-value-error" hidden></p>
@@ -299,21 +295,6 @@
           </div>
         </section>
 
-        <button type="submit" class="main-btn main-btn-wide">Дальше</button>
-        <button type="button" class="text-btn" id="onb-skip">Пропустить</button>
-      </form>
-    </main>
-  </div>
-
-  <!-- ================= Первый вход, шаг 2: белок, жиры, углеводы ================= -->
-  <div class="screen" id="screen-onb2" hidden>
-    <main class="content">
-      <form class="onb" id="onb2-form" novalidate>
-        <div class="steps" aria-hidden="true"><span class="done"></span><span class="done"></span></div>
-        <p class="muted small-text">Шаг 2 из 2</p>
-        <h1 class="onb-title">Белок, жиры и углеводы</h1>
-        <p class="muted body-text">Тоже необязательно. Съеденное мы считаем в любом случае, а нормы нужны только для шкал.</p>
-
         <!-- Белок -->
         <section class="card goal">
           <div class="goal-head">
@@ -326,30 +307,6 @@
           </div>
           <div class="goal-body" id="p-body">
             <p class="muted body-text">Зелёная шкала покажет, сколько белка ты съел за день.</p>
-
-            <!-- Выбор «Рассчитать / Ввести самому» — только если веса не было на шаге 1 -->
-            <div class="stack" id="p-ask" hidden>
-              <div class="choices" role="radiogroup" aria-label="Как задать норму белка">
-                <label class="choice">
-                  <input type="radio" name="p-mode" value="calc" checked>
-                  <span class="choice-title">Рассчитать</span>
-                  <span class="choice-text">Введи вес, и мы подскажем ориентир.</span>
-                </label>
-                <label class="choice">
-                  <input type="radio" name="p-mode" value="manual">
-                  <span class="choice-title">Ввести самому</span>
-                  <span class="choice-text">Если уже знаешь свою норму, просто укажи её.</span>
-                </label>
-              </div>
-
-              <div class="field" id="p-weight-field">
-                <label class="field-label" for="p-weight">Вес, кг</label>
-                <input class="field-input" type="text" inputmode="decimal" id="p-weight" autocomplete="off" aria-describedby="p-weight-error">
-                <p class="field-error" id="p-weight-error" hidden></p>
-                <p class="muted note">Вес нужен только для расчёта, мы его не сохраняем.</p>
-              </div>
-            </div>
-
             <div class="result-box result-row" id="p-result" hidden>
               <div>
                 <p class="result-caption">ориентировочная норма по твоему весу</p>
@@ -357,8 +314,7 @@
               </div>
               <button type="button" class="link-btn" id="p-edit">Изменить</button>
             </div>
-
-            <div class="field" id="p-manual" hidden>
+            <div class="field" id="p-manual">
               <label class="field-label" for="p-value">Норма в день, г</label>
               <input class="field-input" type="text" inputmode="numeric" id="p-value" autocomplete="off" aria-describedby="p-value-error">
               <p class="field-error" id="p-value-error" hidden></p>

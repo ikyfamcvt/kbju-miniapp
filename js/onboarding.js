@@ -1,6 +1,7 @@
-// Первый вход: два шага настройки целей (SPEC.md, раздел 4.4).
-// Пол, возраст, рост, вес и активность живут только в полях формы:
-// мы считаем по ним норму и сохраняем лишь саму норму.
+// Первый вход: два шага (SPEC.md, раздел 4.4).
+//   Шаг 1 — данные о себе (пол, возраст, рост, вес, активность). Необязательно.
+//   Шаг 2 — какие шкалы включить. Если данные есть, калории и белок рассчитаны.
+// Данные о себе живут только в полях формы: по ним считаем нормы и сохраняем лишь нормы.
 import { state } from './state.js';
 import { saveSettings } from './settings.js';
 import { kcalNorm, proteinNorm, ACTIVITY_LEVELS, CALC_AGE } from './calc.js';
@@ -11,12 +12,12 @@ import { showSaveError } from './toast.js';
 
 const $ = (id) => document.getElementById(id);
 const checkedValue = (name) => document.querySelector(`input[name="${name}"]:checked`)?.value ?? null;
+const isEmpty = (id) => $(id).value.trim() === '';
 
-let onDone = () => {};   // что сделать после завершения (задаётся в initOnboarding)
-let kcalEdited = false;  // нажали «Изменить» у рассчитанных калорий
+let onDone = () => {};    // что сделать после завершения (задаётся в initOnboarding)
+let body = null;          // данные с шага 1 или null, если их пропустили
+let kcalEdited = false;   // нажали «Изменить» у рассчитанных калорий
 let proteinEdited = false;
-let knownWeight = null;  // вес с шага 1 (если считали калории), для белка
-let draft = null;        // цели с шага 1, ждут шага 2
 
 // ---------- Ошибки под полями ----------
 // id — id поля; строка ошибки имеет id «<id>-error»
@@ -38,163 +39,99 @@ function showErrors(errors) {
   target?.focus();
 }
 
-// ================= Шаг 1: калории и вода =================
+// ================= Шаг 1: данные о себе =================
 
-// Проверка данных для расчёта калорий. Ответ: { errors, values }
-function checkBody() {
+const BODY_INPUTS = ['body-age', 'body-height', 'body-weight'];
+
+function bodyIsBlank() {
+  return !checkedValue('sex') && BODY_INPUTS.every(isEmpty) && !$('body-activity').value;
+}
+
+function submitStep1() {
+  // Ничего не заполнили и нажали «Дальше» — то же самое, что «Пропустить»
+  if (bodyIsBlank()) {
+    goToStep2(null);
+    return;
+  }
+
   const errors = {};
   const sex = checkedValue('sex');
   if (!sex) errors.sex = 'Выбери пол';
-
   const age = validateRange($('body-age').value, CALC_AGE);
   if (!age.ok) errors['body-age'] = age.error;
   const height = validateRange($('body-height').value, BODY_LIMITS.height);
   if (!height.ok) errors['body-height'] = height.error;
   const weight = validateRange($('body-weight').value, BODY_LIMITS.weight);
   if (!weight.ok) errors['body-weight'] = weight.error;
-
   const activity = $('body-activity').value;
   if (!activity) errors['body-activity'] = 'Выбери уровень';
-
-  return {
-    errors,
-    values: { sex, age: age.value, height: height.value, weight: weight.value, activity },
-  };
-}
-
-function updateStep1() {
-  const kcalOn = $('kcal-on').checked;
-  const mode = checkedValue('kcal-mode');
-  $('kcal-body').hidden = !kcalOn;
-  $('water-body').hidden = !$('water-on').checked;
-
-  $('kcal-calc').hidden = mode !== 'calc';
-  $('kcal-manual').hidden = !(mode === 'manual' || kcalEdited);
-
-  // Ориентир показываем, когда все данные введены правильно
-  const { errors, values } = checkBody();
-  const ready = Object.keys(errors).length === 0;
-  $('kcal-result').hidden = !ready || kcalEdited;
-  $('kcal-result-hint').hidden = ready || kcalEdited;
-  if (ready) $('kcal-result-value').textContent = `≈ ${formatInt(kcalNorm(values))} ккал в день`;
-
-  // Отдельная подсказка, если возраст вне рамок расчёта
-  const age = Number($('body-age').value);
-  const ageOutside = $('body-age').value.trim() !== '' && (age < CALC_AGE.min || age > CALC_AGE.max);
-  $('kcal-result-hint').textContent = ageOutside
-    ? `Расчёт подходит для возраста от ${CALC_AGE.min} до ${CALC_AGE.max} лет. Можно выбрать «Ввести самому».`
-    : 'Заполни данные выше, и здесь появится ориентир.';
-}
-
-function submitStep1() {
-  const errors = {};
-  const goals = {};
-
-  if ($('kcal-on').checked) {
-    const mode = checkedValue('kcal-mode');
-    if (mode === 'calc' && !kcalEdited) {
-      const body = checkBody();
-      Object.assign(errors, body.errors);
-      if (Object.keys(body.errors).length === 0) {
-        goals.kcal = { on: true, value: kcalNorm(body.values), calc: true };
-      }
-    } else {
-      const check = validateGoal($('kcal-value').value, 'kcal');
-      if (check.ok) goals.kcal = { on: true, value: check.value, calc: false };
-      else errors['kcal-value'] = check.error;
-    }
-  } else {
-    goals.kcal = { on: false, value: null };
-  }
-
-  if ($('water-on').checked) {
-    const check = validateGoal($('water-value').value, 'water');
-    if (check.ok) goals.water = { on: true, value: check.value };
-    else errors['water-value'] = check.error;
-  } else {
-    goals.water = { on: false, value: null };
-  }
 
   if (Object.keys(errors).length > 0) {
     showErrors(errors);
     return;
   }
+  goToStep2({ sex, age: age.value, height: height.value, weight: weight.value, activity });
+}
 
-  // Вес для белка берём с шага 1, только если по нему считали калории
-  const weight = validateRange($('body-weight').value, BODY_LIMITS.weight);
-  const usedCalc = $('kcal-on').checked && checkedValue('kcal-mode') === 'calc';
-  knownWeight = usedCalc && weight.ok ? weight.value : null;
-
-  draft = goals;
+function goToStep2(data) {
+  body = data;
+  // Данные могли поменяться — снова показываем свежий расчёт
+  kcalEdited = false;
+  proteinEdited = false;
   updateStep2();
   openScreen('screen-onb2');
 }
 
-// ================= Шаг 2: белок, жиры, углеводы =================
-
-function currentWeight() {
-  if (knownWeight !== null) return knownWeight;
-  const check = validateRange($('p-weight').value, BODY_LIMITS.weight);
-  return check.ok ? check.value : null;
-}
-
-// Норму белка вводят вручную: выбрали «Ввести самому» или нажали «Изменить»
-function proteinManual() {
-  return proteinEdited || (knownWeight === null && checkedValue('p-mode') === 'manual');
-}
+// ================= Шаг 2: шкалы =================
 
 function updateStep2() {
-  for (const key of ['p', 'f', 'c']) $(`${key}-body`).hidden = !$(`${key}-on`).checked;
+  for (const key of ['kcal', 'water', 'p', 'f', 'c']) $(`${key}-body`).hidden = !$(`${key}-on`).checked;
 
-  const weight = currentWeight();
-  const manual = proteinManual();
-  const askMode = knownWeight === null; // веса с шага 1 нет — даём выбор
+  // Калории и белок: есть данные — показываем расчёт, нет или нажали «Изменить» — поле
+  const kcalManual = body === null || kcalEdited;
+  $('kcal-result').hidden = kcalManual;
+  $('kcal-manual').hidden = !kcalManual;
+  if (body) $('kcal-result-value').textContent = `≈ ${formatInt(kcalNorm(body))} ккал в день`;
 
-  $('p-ask').hidden = !askMode;
-  $('p-weight-field').hidden = !askMode || checkedValue('p-mode') !== 'calc';
-  $('p-result').hidden = weight === null || manual;
-  $('p-manual').hidden = !manual;
-  if (weight !== null) $('p-result-value').textContent = `≈ ${formatInt(proteinNorm(weight))} г в день`;
+  const proteinManual = body === null || proteinEdited;
+  $('p-result').hidden = proteinManual;
+  $('p-manual').hidden = !proteinManual;
+  if (body) $('p-result-value').textContent = `≈ ${formatInt(proteinNorm(body.weight))} г в день`;
 }
 
-// Решение автора: «Готово» на шаге 2 работает и как пропуск.
-// Цель, у которой поле осталось пустым, просто выключается — без ошибки.
-// Ошибку показываем, только если введено что-то неправильное (например, 5000 г).
+// Цель, введённая вручную. Пустое поле — цель выключена (решение автора).
+// kind — 'kcal' | 'water' | 'grams'. При ошибке пишет её в errors.
+function manualGoal(id, kind, errors) {
+  if (isEmpty(id)) return { on: false, value: null };
+  const check = validateGoal($(id).value, kind);
+  if (check.ok) return { on: true, value: check.value };
+  errors[id] = check.error;
+  return { on: false, value: null };
+}
+
 async function submitStep2() {
   const errors = {};
-  const goals = { ...draft };
-  const isEmpty = (id) => $(id).value.trim() === '';
-  const offGoal = { on: false, value: null };
+  const off = { on: false, value: null };
+  const goals = {};
 
-  goals.p = offGoal;
-  if ($('p-on').checked) {
-    if (proteinManual()) {
-      if (!isEmpty('p-value')) {
-        const check = validateGoal($('p-value').value, 'grams');
-        if (check.ok) goals.p = { on: true, value: check.value, calc: false };
-        else errors['p-value'] = check.error;
-      }
-    } else {
-      const weight = currentWeight();
-      if (weight !== null) goals.p = { on: true, value: proteinNorm(weight), calc: true };
-      else if (!isEmpty('p-weight')) errors['p-weight'] = validateRange($('p-weight').value, BODY_LIMITS.weight).error;
-    }
-  }
+  if (!$('kcal-on').checked) goals.kcal = off;
+  else if (body && !kcalEdited) goals.kcal = { on: true, value: kcalNorm(body), calc: true };
+  else goals.kcal = { ...manualGoal('kcal-value', 'kcal', errors), calc: false };
+
+  goals.water = $('water-on').checked ? manualGoal('water-value', 'water', errors) : off;
+
+  if (!$('p-on').checked) goals.p = off;
+  else if (body && !proteinEdited) goals.p = { on: true, value: proteinNorm(body.weight), calc: true };
+  else goals.p = { ...manualGoal('p-value', 'grams', errors), calc: false };
 
   for (const key of ['f', 'c']) {
-    goals[key] = offGoal;
-    if ($(`${key}-on`).checked && !isEmpty(`${key}-value`)) {
-      const check = validateGoal($(`${key}-value`).value, 'grams');
-      if (check.ok) goals[key] = { on: true, value: check.value };
-      else errors[`${key}-value`] = check.error;
-    }
+    goals[key] = $(`${key}-on`).checked ? manualGoal(`${key}-value`, 'grams', errors) : off;
   }
 
   if (Object.keys(errors).length > 0) {
     showErrors(errors);
     return;
   }
-
   await finish({ onboarded: true, goals });
 }
 
@@ -208,30 +145,18 @@ async function finish(settings) {
     return;
   }
   state.settings = settings;
-  resetForms(); // данные о теле больше не нужны — стираем их из полей
+  resetForms(); // данные о себе больше не нужны — стираем их из полей
   onDone();
-}
-
-// «Пропустить» на шаге 1 (решение автора): калории и вода выключены,
-// переходим к шагу 2, чтобы человек всё равно увидел белок, жиры и углеводы.
-function skipStep1() {
-  draft = { kcal: { on: false, value: null }, water: { on: false, value: null } };
-  knownWeight = null; // калории не считали — веса для белка нет
-  proteinEdited = false;
-  updateStep2();
-  openScreen('screen-onb2');
 }
 
 function resetForms() {
   $('onb1-form').reset();
   $('onb2-form').reset();
+  body = null;
   kcalEdited = false;
   proteinEdited = false;
-  knownWeight = null;
-  draft = null;
   for (const line of document.querySelectorAll('.onb .field-error')) line.hidden = true;
   for (const input of document.querySelectorAll('.onb [aria-invalid]')) input.removeAttribute('aria-invalid');
-  updateStep1();
   updateStep2();
 }
 
@@ -264,53 +189,27 @@ export function initOnboarding({ onFinish }) {
   }
 
   // Шаг 1
-  const onb1 = $('onb1-form');
-  onb1.addEventListener('change', updateStep1);
-  for (const id of ['body-age', 'body-height', 'body-weight']) {
-    $(id).addEventListener('input', () => {
-      kcalEdited = false; // данные поменялись — снова показываем расчёт
-      updateStep1();
-    });
-  }
-  for (const radio of document.querySelectorAll('input[name="kcal-mode"], input[name="sex"], #body-activity')) {
-    radio.addEventListener('change', () => {
-      kcalEdited = false;
-      updateStep1();
-    });
-  }
-  $('kcal-edit').addEventListener('click', () => {
-    const { values } = checkBody();
-    $('kcal-value').value = String(kcalNorm(values));
-    kcalEdited = true;
-    updateStep1();
-    $('kcal-value').focus();
-  });
-  onb1.addEventListener('submit', (event) => {
+  $('onb1-form').addEventListener('submit', (event) => {
     event.preventDefault();
     submitStep1();
   });
-  $('onb-skip').addEventListener('click', skipStep1);
+  $('onb-skip').addEventListener('click', () => goToStep2(null));
 
   // Шаг 2
-  const onb2 = $('onb2-form');
-  onb2.addEventListener('change', updateStep2);
-  $('p-weight').addEventListener('input', () => {
-    proteinEdited = false; // вес поменялся — снова показываем расчёт
+  $('onb2-form').addEventListener('change', updateStep2);
+  $('kcal-edit').addEventListener('click', () => {
+    $('kcal-value').value = String(kcalNorm(body));
+    kcalEdited = true;
     updateStep2();
+    $('kcal-value').focus();
   });
-  for (const radio of document.querySelectorAll('input[name="p-mode"]')) {
-    radio.addEventListener('change', () => {
-      proteinEdited = false;
-      updateStep2();
-    });
-  }
   $('p-edit').addEventListener('click', () => {
-    $('p-value').value = String(proteinNorm(currentWeight()));
+    $('p-value').value = String(proteinNorm(body.weight));
     proteinEdited = true;
     updateStep2();
     $('p-value').focus();
   });
-  onb2.addEventListener('submit', (event) => {
+  $('onb2-form').addEventListener('submit', (event) => {
     event.preventDefault();
     submitStep2();
   });

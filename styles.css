@@ -535,7 +535,6 @@ select.field-input { appearance: auto; }
   font-weight: 700;
   flex-shrink: 0;
 }
-.link-btn-left { align-self: flex-start; }
 
 /* Главная кнопка внутри страницы (а не прибитая к низу) */
 .main-btn-wide { width: 100%; margin: 8px 0 0; }
